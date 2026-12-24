@@ -1,0 +1,311 @@
+"""Builds the Your County page from the live Your Belleville page, so the two always share one design.
+
+  python scripts/make_county.py [BELLEVILLE.html] [OUT.html]
+
+With no file given it reads https://www.yourbelleville.ca/ as it is right now. Every change that turns the Belleville
+page into the County page is one named step below. If Belleville's page changes so that a step no longer fits, the
+step is reported by name and nothing is written, so a mismatch is never published by accident.
+
+SECTIONS says which Belleville sections the County site shows. A section is switched on here once its County data exists.
+"""
+import json, re, subprocess, sys
+from pathlib import Path
+LIVE = 'https://www.yourbelleville.ca/'
+SECTIONS = {'home', 'buses', 'events', 'politics', 'safety', 'help'}
+START = 'home'                                                  # the section shown first
+PAGES = {"help": ["/help/", "#help", "Community Support in Prince Edward County: Food, Housing, Doctors, Crisis Lines | Your County", "Where to get help in Prince Edward County: food, a place to stay, a doctor, money, someone to talk to, or safety at home. Local phone numbers and hours.", "Community Support in the County"],
+         "buses": ["/buses/", "#buses", "County Transit Bus Map and Next Bus Times | Your County", "See when the next County Transit bus comes, by stop or by your address, and where it should be on the map. Run by a resident, not County Transit.", "Where’s my bus?"],
+         "home": ["/", "#home", "Prince Edward County, Ontario Today: Events, Roads and Garbage Day | Your County", "What’s happening in Prince Edward County today. Type your address for your garbage day, nearest bus stop, waste site and councillors. Free, and independent of the municipality.", "What’s happening on your street?"],
+         "events": ["/events/", "#all-events", "Events in Prince Edward County, Ontario: This Weekend and Beyond | Your County", "Things to do in Picton, Wellington, Bloomfield and across Prince Edward County: music, markets, skating, kids’ activities, classes and free events, gathered from local calendars.", "Events in Prince Edward County"],
+         "politics": ["/politics/", "#politics", "Prince Edward County Council: Votes, Budget and Decisions | Your County", "What County council decided, how each councillor voted, and what the budget means for your tax bill. In plain words.", "What County council is deciding"],
+         "safety": ["/safety/", "#safety", "Police Reports for Prince Edward County | Your County", "Recent OPP reports for Prince Edward County, sorted by type. Run independently. This is not a police website.", "Police reports in the County"]}
+SEARCH = 'A community guide for Prince Edward County, Ontario. Type your address to see your garbage day, bus stop, road notices and councillors. Pick a day or a range on the calendar, choose a kind of event, search by name or place, and open any event for its time, place, cost and source link. Dark teal header with coloured category tiles and a day-by-day list. Also called a what’s on page or local events calendar.'
+
+# The PEC mark: the same bold letters, house and wave as the Belleville "B".
+_P = 'M16 12A4 4 0 0 1 20 8H51A20 20 0 0 1 51 48H38V84A4 4 0 0 1 34 88H20A4 4 0 0 1 16 84ZM30 42H54V28L42 17L30 28Z'
+_E = 'M88 12A4 4 0 0 1 92 8H136A4 4 0 0 1 140 12V22A4 4 0 0 1 136 26H110V35H132A4 4 0 0 1 136 39V46A4 4 0 0 1 132 50H110V68H136A4 4 0 0 1 140 72V84A4 4 0 0 1 136 88H92A4 4 0 0 1 88 84Z'
+_C = 'M220.6 22.3A40 40 0 1 0 220.6 73.7L203.8 59.6A18 18 0 1 1 203.8 36.4Z'
+_TOP = 'M0 64L16 64C37 42 52 82 78 64S114 82 140 64S176 82 202 64S238 82 264 64V0H0Z'; _BOT = 'M0 72L16 72C37 50 52 90 78 72S114 90 140 72S176 90 202 72S238 90 264 72V96H0Z'
+LOGO = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 0 540 96" aria-hidden="true"><defs><clipPath id="pma"><path d="{_TOP}"/></clipPath><clipPath id="pmb"><path d="{_BOT}"/></clipPath></defs>'
+        f'<path fill="#fff" fill-rule="evenodd" clip-path="url(#pma)" d="{_P}{_E}{_C}"/><path fill="#a9d3e2" fill-rule="evenodd" clip-path="url(#pmb)" d="{_P}{_E}{_C}"/>'
+        '<text x="244" y="66.9" fill="#fff" font-family="Familjen Grotesk,system-ui,sans-serif" font-weight="600" font-size="53.5" textLength="279" lengthAdjust="spacingAndGlyphs">Your County</text></svg>')
+FOOT_EVENTS = ('<div id="fe"><p>Plans change, especially over the holidays, so check the original listing before you go.</p><details><summary>Where these listings come from</summary><p>Listings were gathered on <span id="fu"></span> from '
+               '<a href="https://events.thecounty.ca/">the County’s community calendar</a>, the <a href="https://princeedwardcounty.librarycalendar.com/events/month">County of Prince Edward Public Library</a>, <a href="https://visitthecounty.com/events">Visit The County</a>, '
+               '<a href="https://www.993countyfm.ca/events/">99.3 County FM</a>, <a href="https://pictongazette.ca/around-the-island/events">The Picton Gazette</a>, <a href="https://www.eventbrite.ca/d/canada--prince-edward-county/events/">Eventbrite</a>, <a href="https://theregenttheatre.org/">The Regent Theatre</a>, <a href="https://www.base31.ca/district/events">Base31</a>, the <a href="https://countyarts.ca/whats-on/">Arts Council</a> and the <a href="https://www.wellingtondukes.com/stats/schedule/31">Wellington Dukes</a>. '
+               'When the same event is listed in more than one place, it is shown once. Each event links back to where it was found.</p></details></div>')
+FORM_TOWNS = ['Picton', 'Wellington', 'Bloomfield', 'Ameliasburgh', 'Allisonville', 'Black River', 'Carrying Place', 'Cherry Valley', 'Consecon', 'Demorestville', 'Glenora', 'Hillier', 'Lake on the Mountain', 'Milford', 'Northport', 'Rednersville', 'Rossmore', 'South Bay', 'Waupoos', 'West Lake', 'Somewhere else in the County']     # the same list is in worker/events.js
+NAV = {'nh': 'home', 'nb': 'buses', 'ne': 'events', 'np': 'politics', 'ny': 'safety', 'nz': 'help'}
+NAV_NAMES = {}
+
+def buses(swap, sub):
+    """The Buses page: one County Transit loop, by the timetable. The bus has no public live feed."""
+    CALL = '<a href="tel:6133929640">613-392-9640</a>'
+    sub('transit links', r'<a href="https://transitapp\.com/en/region/belleville/belleville-transit"(.*?)>Plan a trip in the Transit app</a><a href="tel:6139621925">Call Belleville Transit</a>', lambda m: '<a href="https://transitapp.com/en/region/prince-edward-county/county-transit"' + m[1] + '>Plan a trip in the Transit app</a><a href="tel:6133929640">Call County Transit</a>')
+    swap('map label', 'aria-label="Map of city buses"', 'aria-label="Map of County Transit"', 1); swap('address example', 'id="baa" placeholder="24 Dunbar St"', 'id="baa" placeholder="332 Picton Main St"', must=False)
+    # the time shown for an untimed stop is when to be there, not a guess at when the bus passes
+    swap('time to be there', "d.at[S[k]].push([i,S[k+1],k/3])", "d.at[S[k]].push([i,p[5][k/3],k/3])", 1)
+    swap('about times', '<p><b style="color:var(--ink)">${bw(N.day,N.t)}${bt(v[0])}</b>', '<p><b style="color:var(--ink)">${bw(N.day,N.t)}${BD.stops[i]?.[3]===2?\'About \':BD.stops[i]?.[3]===1?\'Be there by \':\'\'}${bt(v[0])}</b>', 1)
+    swap('stop rules', "||'<p>No buses are listed for this stop in the next week.</p>'};", "+(BD.stops[i]?.[3]===2&&N.g.length?`<p class=\"ld\">The bus stops here only if you ask. Call ' + CALL + ' at least an hour ahead. To get off here, tell the driver.</p>`:BD.stops[i]?.[3]===1&&N.g.length?'<p class=\"ld\">This stop has no set time, so the bus may come several minutes later. It stops only if someone is waiting.</p>':'')||'<p>No buses are listed for this stop in the next week.</p>'};".replace("' + CALL + '", CALL), 1)
+    swap('box, no data', 'Where city buses are, and the next times at any stop.', 'Where the bus should be, and the next times at any stop.', 1); swap('button name', "'Route '+BD.routes[+brt_][0]+' Buses'", "'Buses '+BD.routes[+brt_][2]", 1)
+    swap('no address heading', "' From Downtown'", "brt_===''?' From Picton and Belleville':''", 1); swap('late rule', "'<b>Timetable times, not live.</b> A bus can run early or late.'", "'<b>Timetable times, not live.</b> The bus can be up to 10 minutes late, but it won’t leave a timed stop early.'", 1)
+    swap('app link', "on?'Plan a trip in the Transit app':'See live times in the Transit app'", "'Plan a trip in the Transit app'", 1)
+    swap('notices', "</details>`:'';$('bml')", "</details>`:`<details${o_?' open':''}><summary>Fares, and what to do if no stop is near you</summary><p><b>Adults pay $10, $5 or $3.50.</b> It depends on how far you go: over 20 km, 5 to 19 km, or under 5 km. People 55 and over and post-secondary students pay $7, $4 or $2.50.</p><p><b>Free</b> for children 13 and under, and high school students with a student card.</p><p><b>Bring exact cash.</b> Drivers can’t give change.</p><p><b>Within 2 km of the route?</b> The bus may be able to pick you up. Call ' + CALL_ + '.</p><p><b>Anywhere in the County:</b> an on-demand ride is $5 on weekdays, when there’s room. <a href=\"' + TRANSIT_ + '\" target=\"_blank\" rel=\"noopener\">See how to book</a></p></details>`;$('bml')".replace("' + CALL_ + '", CALL).replace("' + TRANSIT_ + '", TRANSIT), 1); swap('notice name', "from Belleville Transit</summary>", "from County Transit</summary>", 1)
+    swap('no service', 'No city buses today.', 'No County Transit buses today.', 1); swap('no service on map', 'There is no city bus service today.', 'There is no County Transit service today.', 1)
+    swap('two main stops', "brows(BD.stops.flatMap((s,i)=>s[2]==='Downtown terminal'&&BD.at[i].length?[i]:[]),brt_)", "BD.stops.flatMap((s,i)=>/^(Metro in Picton|Belleville Transit Terminal)$/.test(s[2])&&(brt_===''||BD.at[i].some(a=>bon(a[0],brt_)))?[`<section class=\"bs_\"><h3>${esc(s[2])}</h3>${brows(i,brt_)}</section>`]:[]).reverse().join('')", 1)
+    sub('bus credit', r"\$\('fb'\)\.textContent='This is not Belleville Transit’s website\..*?for anything important\.';", lambda m: "$('fb').textContent='This is not County Transit’s website. Times come from the timetable published by Quinte Transit, which runs the bus for the County, and from the County’s printed schedule. Copied '+long(BD.made)+'. Check with Quinte Transit at 613-392-9640 for anything important.';")
+    swap('out of date', 'Use the Transit app for now.', 'Call 613-392-9640 for now.', 1)
+    swap('map range', "base('bmap',11,[44.175,-77.385],12.5);", "base('bmap',9,[44.08,-77.26],10.5);BM.setMaxBounds([[43.7,-77.85],[44.4,-76.7]]);", 1); swap('map edges', "{animate:false,padding:[6,6]})};", "{animate:false,padding:[24,24]})};", 1)
+    # place the bus between the timed stops only. The other stops' times are estimates and made it lurch
+    swap('bus position', "if(!c.length||S[k+1]>c.at(-1)[0]/60)c.push(", "if(!c.length||k===n-3||!d.stops[S[k]][3]&&S[k+1]>c.at(-1)[0]/60)c.push(", 1)
+    # on a holiday, still say when the next bus is
+    swap('holiday list', "${brows(x.i,brt_)}</section>`).join(''))||(HA?", "${brows(x.i,brt_)}</section>`).join(''))+(N.length||bold()?'':HA?", 1)
+    # one long loop: draw it all the time, with every stop, and the way back as a thinner line on top
+    swap('route line', "if((rt!==''||sel)&&!seen.has(P[3]))", "if(!seen.has(P[3]))", 1); swap('line width', "color:BD.routes[P[0]][1],weight:5,opacity:.8", "color:BD.routes[P[0]][1],weight:rt===''&&!sel&&!P[0]?8:4,opacity:.85", 1)
+    swap('stops shown', "if(z>=14||sel||rt!=='')for(const i of ST)", "for(const i of ST)", 1); swap('stops to tap', "BM.getZoom()>=13.5?bdraw.S:[]", "bdraw.S", 1); swap('tap help', "Tap a bus, or zoom in and tap a stop.", "Tap the bus, or zoom in and tap a stop.")
+    swap('far from a stop', "const x=bnear()[0];if(!x)return;", "const x=bnear()[0];if(!x||x.d>2500)return;", 1)
+
+def support(swap, sub):
+    """Community Support, and the Add an Event form."""
+    swap('support heading', "$('h').textContent='Community Support in Belleville'", "$('h').textContent='Community Support in the County'", 1)
+    swap('alerts sign-up', 'Get emergency alerts on your phone. <a href="https://www.belleville.ca/home-and-property/fire-and-emergency-services/belleville-alerts/" target="_blank" rel="noopener">Sign up for Belleville Alerts</a>', 'Get County news and notices by email. <a href="https://www.thecounty.ca/newsletter-signup/" target="_blank" rel="noopener">Sign up with the County</a>', 1)
+    swap('logo beside the support button', '@media(max-width:374px){.brand svg{height:28px', '@media(max-width:389px){.brand svg{height:31px!important}}\n@media(max-width:374px){.brand svg{height:28px', 1)
+    swap('form place', 'For events open to the public, in Belleville and nearby.', 'For events open to the public in Prince Edward County.', 1); swap('form privacy choice', 'Only Your Belleville', 'Only Your County', 2)
+    sub('form towns', r'<select id="ae_w">.*?</select>', lambda m: '<select id="ae_w">' + ''.join(f'<option>{t}</option>' for t in FORM_TOWNS) + '</select>')
+    # the form has its own address in config.json. In the private draft the form opens, but nothing is sent
+    swap('form address', "if(/^https:\\/\\//.test(c.bus||'')){lurl", "if(/^https:\\/\\//.test(c.add||'')){aeurl=new URL(c.add).origin;aeck()}else if(PV_)$('aeb').hidden=false;if(/^https:\\/\\//.test(c.bus||'')){lurl", 1)
+    swap('form in the draft', "$('aes').disabled=true;$('aes').textContent='Sending…';say('');", "if(!aeurl)return say('This is a private draft, so nothing was sent. On the live site, you would now get an email to confirm.');$('aes').disabled=true;$('aes').textContent='Sending…';say('');", 1)
+
+def safety(swap, sub):
+    """The Safety page: OPP numbers, Belleville's own time spans, and a count by month."""
+    swap('no time listed', "!w[1]?'All day'", "!w[1]?'Check times'", 1)      # the source gave no time: never claim it is on all day
+    # Belleville waits for the daily brief before it shows 48 hours. The OPP has no daily brief, so an empty span just says so
+    swap('no brief to wait for', "cov=!one||PB.briefs.some(b=>b.b>a)", "cov=true", 1); swap('empty span', "' It has no incidents we can list for this time.'", "' None to list for this time.'", 1)
+    swap('police phone', 'Not an emergency? Call <a href="tel:6139660882">613-966-0882</a>', 'Not an emergency? Call <a href="tel:18883101122">1-888-310-1122</a>', 1)
+    swap('no briefs', 'n0=PB.briefs[0],', 'n0=null,', 1); swap('reports note', "(n0?`Up to 5 am on ${long(n0.b)}.`:'')", "'The OPP writes about a few cases a month, not every call.'", 1)
+    swap('report pop-up', "f=PB.briefs.find(k=>k.u===x.u),C={}", "C={},f=PB.items.filter(k=>k.u===x.u).length>1", 1); swap('busy line', "f?['How busy it was',`Police answered ${f.n} calls from ${shrt(f.a)} to ${shrt(f.b)}.`]:['','']", "['','']", 1)
+    swap('report link', "links:[['Read the police report',x.u]],note:'We leave out names and personal details, but the police report may include them.", "links:[['Read the news report',x.u]],note:'We leave out names and personal details, but the news report may include them.", 1)
+    swap('time in pop-up', "long(x.e)+(x.t?', '+x.t:'')", "long(x.e)+(x.t?', '+x.t.toLowerCase():'')", 1)
+    sub('police sources', r'<p id="fy" hidden>.*?</p>', lambda m: '<p id="fy" hidden>Last updated <span id="fyd"></span>, from OPP reports printed by <a href="https://www.countylive.ca/prince-edward-opp-reports-2026/">countylive.ca</a>, <a href="https://quinteist.com/">the Quinteist</a> and <a href="https://www.inquinte.ca/">InQuinte</a>. This is not a police website. Yearly numbers are from Statistics Canada, for <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018801">the County</a> and <a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510002601">Canada</a>.</p>')
+    swap('month heading', '<h2>Is It Busier Than Usual?</h2>', '<h2>Reports by Month</h2>', 1)
+    sub('month chart', r"/\* calls per day:.*?(?=async function yearly)", lambda m: MONTHS)
+    swap('score heading', '<h2>Is Belleville Getting Safer?</h2>', '<h2>Is the County Getting Safer?</h2>', 1); swap('score legend', '</i>Belleville</span><span><i class="ca">', '</i>The County</span><span><i class="ca">', 1)
+    swap('score words', 'Belleville scored ${B[n]', 'The County scored ${B[n]', 1); swap('score label', '${q}: Belleville ${B[i]}', '${q}: the County ${B[i]}', 1)
+    swap('score link', '<p><a href="#ask-crime">See this year so far, by type of crime</a></p>', '<p><a href="https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018801" target="_blank" rel="noopener">See the numbers at Statistics Canada</a></p>', 1)
+    swap('call police', '<p>613-966-0882, then press 1.</p></div><div class="go2"><a href="tel:6139660882">', '<p>1-888-310-1122, any time of day. This is the OPP line.</p></div><div class="go2"><a href="tel:18883101122">', 1)
+    swap('appeals', "(PB?.help||[]).filter(x=>/^https:\\/\\/www\\.bellevilleps\\.ca\\//.test(x.u));", "(PB?.help||[]).filter(x=>/^https:\\/\\/(www\\.countylive\\.ca|quinteist\\.com|www\\.inquinte\\.ca)\\//.test(x.u)&&x.e>=add(now()[0],-30)).map(x=>({...x,t0:x.t,d:x.e,t:x.k,n:'Police want '+(x.a.length>2?x.a.slice(0,2).join(', ')+' and more':x.a.join(' and '))}));", 1)
+    sub('appeal details', r"const x=H\[\+b\.dataset\.ph\],\[n,q\]=x\.c;pop\(\{.*?call 911\.'\}\);\s*const m=phi\(x,'phi'\);if\(m\)dlg\.querySelector\('\.db'\)\.prepend\(m\)\};", lambda m: "const x=H[+b.dataset.ph];pop({tag:'OPP',t:x.t,rows:[['When and where',[fmt(x.e,{weekday:'long',month:'long',day:'numeric'}),(x.t0||'').replace('About','about')].filter(Boolean).join(', ')+(x.w?'. '+x.w:'')+'.'],['What police want',x.n.replace('Police want ','').replace(/^./,c=>c.toUpperCase())+'.'],['How you can help','Call the Prince Edward County OPP at 1-888-310-1122. To stay anonymous, call Crime Stoppers at 1-800-222-8477.']],links:[['Call the OPP','tel:18883101122'],['Call Crime Stoppers','tel:18002228477'],['Read the news report',x.u]],note:'This is our short summary, not police’s own words. If something is happening now, call 911.'})};")
+    swap('report online', '<p>It already happened, and you don’t know who did it.</p></div><div class="go2"><a href="https://www.bellevilleps.ca/e-reporting/"', '<p>Small thefts, damage, lost property and driving complaints.</p></div><div class="go2"><a href="https://opp.ca/reporting"', 1)
+    swap('support line', '<span class="sx">Support</span><div><p>Shelter, counselling, food and more.</p></div><div class="go2"><a href="#help">Get help</a></div></li>', '<span class="sx">Unsigned tip</span><div><p>Crime Stoppers, 1-800-222-8477. You don’t give your name.</p></div><div class="go2"><a href="tel:18002228477">Call with a tip</a></div></li><li><span class="sx">Support</span><div><p>Shelter, counselling, food and more.</p></div><div class="go2"><a href="#help">Get help</a></div></li>', 1)
+    sub('how it works', r'<li>We read the police’s daily reports.*?</ul>', lambda m: '<li>Prince Edward County is policed by the Ontario Provincial Police (OPP). It has no public list of County reports, so we read the ones printed by countylive.ca, the Quinteist and InQuinte, once a day.</li><li>We keep only the kind of incident, the day, the time and the general place. Names are left out. Times are close, not exact.</li><li>The day shown is when it happened. If police gave no day, it is the day it was reported, or the report is left out.</li><li>More reports in a month can mean police wrote about more cases, not that more happened. In July and August 2026 the OPP listed its impaired driving charges one by one.</li><li>The yearly score counts crimes reported to police and gives serious ones more weight. In a small place, a few very serious crimes can move one year a lot.</li><li>Family violence is not in the Violence number. Family and partner violence, sexual offences, and anything about children or someone’s health are counted, but we show no details. The same goes for reports our computer can’t sort.</li><li>A computer sorts the reports, so it can make mistakes. Open the report for the exact wording.</li></ul>')
+    swap('notice link', "['See the police notice',x.u]", "['Read the news report',x.u]", 1)
+
+MONTHS = r"""/* reports per month: impaired driving is the darker part of each bar */
+function calls(){const t=PB.checked,N=[...Array(12)].map((_,i)=>{const q=new Date(Date.UTC(+t.slice(0,4),+t.slice(5,7)-12+i,1));return q.toISOString().slice(0,7)}),B=N.map(m=>{const X=PB.items.filter(x=>x.e.startsWith(m));return{m,n:X.length,d:X.filter(x=>x.k==='Impaired driving').length}}),e=$('cbc'),T=B.reduce((n,b)=>n+b.n,0),R=B.reduce((n,b)=>n+b.d,0),nm=(m,o)=>fmt(m+'-01',{month:o});
+ $('cbs').innerHTML=`<b>${R} of the last ${T}</b> reports are about impaired driving.`;
+ const W=Math.max(260,e.clientWidth),H=Math.max(170,Math.min(290,innerWidth>1000?e.clientHeight:180)),b0=H-24,mx=Math.max(1,...B.map(b=>b.n)),w=W/12,y=v=>b0-v/mx*(b0-24);
+ e.setAttribute('aria-label',`Police reports by month. ${B.map(b=>`${nm(b.m,'long')}: ${b.n}, ${b.d} for impaired driving`).join('. ')}.`);
+ e.innerHTML=`<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${B.map((b,i)=>`<rect data-i="${i}" x="${i*w+2}" y="${y(b.n)}" width="${w-4}" height="${b0-y(b.n)}" rx="2" fill="#7fb3c8"/><rect data-i="${i}" x="${i*w+2}" y="${y(b.d)}" width="${w-4}" height="${b0-y(b.d)}" rx="2" fill="${css('hi')}"/><text x="${(i+.5)*w}" y="${y(b.n)-6}" font-size="14" text-anchor="middle">${b.n||''}</text><text x="${(i+.5)*w}" y="${H-5}" font-size="14" text-anchor="middle">${W<430?nm(b.m,'narrow'):nm(b.m,'short')}</text>`).join('')}<line x1="0" x2="${W}" y1="${b0}" y2="${b0}" stroke="${css('line')}"/></svg>`;
+ $('cbn').textContent='Dark: impaired driving. Light: everything else. Tap a month.';
+ e.onclick=v=>{const i=Math.max(0,Math.min(11,Math.floor((v.clientX-e.getBoundingClientRect().left)/e.clientWidth*12))),b=B[i];e.querySelectorAll('rect').forEach(r_=>r_.classList.toggle('on',+r_.dataset.i===i));$('cbn').innerHTML=`<b>${nm(b.m,'long')} ${b.m.slice(0,4)}:</b> ${b.n} ${b.n===1?'report':'reports'}, ${b.d} for impaired driving.`};
+ if(!calls.o){calls.o=new ResizeObserver(()=>{const w=e.clientWidth;if(w&&w!==cbw&&view_==='safety'){cbw=w;calls();yearly()}});calls.o.observe(e)}}
+"""
+
+def mystreet(swap, sub):
+    """The home page: the same address box, tiles and Today section, with County data."""
+    C1023 = '<a href="tel:6134762148,1023">613-476-2148, extension 1023</a>'
+    # address box
+    swap('sample address', 'id="ha" placeholder="24 Dunbar St"', 'id="ha" placeholder="332 Picton Main St"', 1); swap('address hint', 'like 24 Dunbar St.', 'like 332 Picton Main St.', 2)
+    swap('box intro', 'See your garbage day, plowing and road work.', 'See your garbage day, bus stop and road work.', 1)
+    swap('box help', 'Garbage day, plowing, road work and more. It stays on your device.', 'Garbage day, plowing, bus stop, road work and more. It stays on your device.', 1)
+    # people write County roads many ways, and leave the village off "Main St"
+    swap('road names', "cn=s=>s.toLowerCase().replace(/[.,’']/g,'').trim()", "cn=s=>s.toLowerCase().replace(/[.,’']/g,'').trim().replace(/^(?:prince edward )?(?:county|cty|co)\\s*(?:road|rd)?\\s*(?=\\d)|^(?:cr|pec)\\s*(?=\\d)/,'county road ').replace(/^county road 49$/,'highway 49').replace(/^(?:highway|hwy)\\s*33$/,'loyalist pkwy').replace(/^big island (?:road|rd) (north|south|n|s)$/,(m,d)=>(d[0]==='n'?'north':'south')+' big island rd')", 1)
+    swap('street search', "const st=Object.keys(AD.a).filter(k=>cn(k).startsWith(q)),", "const st=Object.keys(AD.a).filter(k=>(' '+cn(k)).includes(' '+q)).sort((a,b)=>cn(b).startsWith(q)-cn(a).startsWith(q)),", 1)
+    swap('village in address', r"\s+belleville\b.*$/i", r"\s+(?:picton|wellington|bloomfield|consecon|milford|cherry valley|hillier|ameliasburgh?|carrying place|demorestville|rossmore|belleville)(?!\s+main\b)\s*(?:,?\s*on(?:tario)?)?\s*$/i", 1)
+    # tiles
+    swap('ward line', "`Ward ${ward} · ${long(t)}`", "`Ward ${ward}, ${PD.wards[ward]} · ${long(t)}`", 1)
+    swap('no garbage day', '''tile('#cfe0bd','bin','Garbage day','Not listed','Call the City at 613-967-3275.<button class="cbt binb"''', '''tile('#cfe0bd','bin','Garbage day','Check the Map','You are close to the line between two pickup days. <a href="''' + GARBAGE + '''" target="_blank" rel="noopener">See the County’s map</a><button class="cbt binb"''', 1)
+    swap('bin help', 'call the City at <a href="tel:613-967-3275">613-967-3275</a>', 'call the County at ' + C1023, 1); swap('bin list error', 'Call the City at <a href="tel:613-967-3275">613-967-3275</a>', 'Call the County at ' + C1023, 1)
+    sub('plowing tile', r"const m=\+t\.slice\(5,7\),win=.*?\+pk\);", lambda m: "const m=+t.slice(5,7),win=m===12||m<4;tile('#d3d7ee','plow','Snow plowing','Busy Roads First',win?'The County goes by traffic and speed limit. No parking on any road 12 to 6 am until March 31.':'No parking on any road 12 to 6 am from December to March.');")
+    sub('bus tile', r"N\.d<2500\?tile\('#a9d3e2','bus','Nearest bus stop'.*?away\.`\);", lambda m: "tile('#a9d3e2','bus','Nearest bus stop','<bdi id=\"btb\">'+far(N.d)+'</bdi>',`<bdi id=\"btp\">${esc(N.x[2])}. ${N.d>2500?'On-demand rides are $5 from any County address, weekdays.':'Weekdays, Picton to Belleville.'}</bdi><button type=\"button\" id=\"busb\" aria-haspopup=\"dialog\">Next buses and map</button>`);")
+    sub('waste tile', r"const tr=NB\.season\.tree\[zone\];.*?Check pickup dates</a>'\);", lambda m: "const wn=dd(t).getDay(),W1=NB.waste.map(x=>[dist(p,[x[0]/1e5,x[1]/1e5]),x]).sort((a,b)=>a[0]-b[0])[0];tile('#f2bda9','tree','Nearest waste site',far(W1[0]),`${esc(W1[1][2])}, ${esc(W1[1][3])}. ${W1[1][4]?'Wednesday and Saturday':'Saturday'}, 8 am to 4 pm.${W1[1][5]?' Takes leaves and yard waste free.':''}`);")
+    # near you
+    swap('development spots', "...PD.dev.map(v=>", "...PD.dev.filter(v=>v.c).map(v=>", 1); swap('development reach', ".filter(v=>v.d<1500)]", ".filter(v=>v.d<5000)]", 1)
+    swap('County projects', "for(const[k,y,ti,ls]of NB.work){if(y<yr)continue;", "for(const[k,y,ti,ls,tx]of NB.work){if(y<yr)continue;if(tx){let b=[1e9];for(const l of ls){const q=toLine(p,l);if(q[0]<b[0])b=q}if(b[0]<5000)G[k+ti]={k,ti,tx,d:b[0],p:b[1],own:k==='Road'&&b[0]<45};continue}", 1)
+    swap('County project card', "Object.values(G).map(o=>({", "Object.values(G).map(o=>o.tx?{d:o.d,p:o.p,own:o.own,i:o.k==='Road'?'work':'build',c:'#f3cf96',h:o.ti,x:o.tx}:({", 1)
+    swap('nothing near', 'No planned road work or new buildings close to you in the City’s records.', 'Nothing within 5 km of you on the County’s project list or in its planning notices.', 1)
+    swap('near note', "'Planned road work and new buildings. Years can change.'", "'From the County’s project list and planning notices. Dates can change.'", 1)
+    swap('map edges', '[[43.95,-77.75],[44.4,-77]]', '[[43.82,-77.76],[44.19,-76.80]]', 1); swap('map credit', '© King’s Printer for Ontario · City of Belleville', '© King’s Printer for Ontario · County of Prince Edward · Statistics Canada', 1)
+    swap('map zoom', "base('hmap',11,p,15.5)", "base('hmap',10,p,14.5)", 1); swap('map zoom, no pins', "HM.setView(p,15.5,{animate:false})", "HM.setView(p,14.5,{animate:false})", 1)
+    # today
+    swap('today heading', '<h2>Today in Belleville</h2>', '<h2>Today in the County</h2>', 1); swap('weekend empty', 'Nothing listed in Belleville this weekend.', 'Nothing listed in the County this weekend.', 1)
+    swap('weather record', "items/on-3?f=json').then(d=>{if(d.properties.name.en==='Belleville')", "items/on-27?f=json').then(d=>{if(d.properties.name.en==='Prince Edward')", 1)
+    swap('weather page', 'coords=44.163,-77.384', 'coords=44.02,-77.26', 1); swap('warning page', 'https://weather.gc.ca/warnings/report_e.html?onrm32', 'https://weather.gc.ca/en/location/index.html?coords=44.02,-77.26', 1)
+    swap('warning area', 'bbox=-77.40,44.15,-77.37,44.18&limit=50', 'bbox=-77.6,43.88,-77.0,44.1&limit=50', 1); swap('warning names', "/Belleville/.test(p.feature_name_en||'')", "/Picton|Consecon/.test(p.feature_name_en||'')", 1)
+    # two forecast areas cover the County: show a warning once, and name the area when only one has it
+    swap('one of each warning', "Date.parse(a.expiration_datetime)>n):[],", "Date.parse(a.expiration_datetime)>n).sort((a,b)=>/Picton/.test(b.feature_name_en)-/Picton/.test(a.feature_name_en)).filter((a,i,A)=>A.findIndex(b=>b.alert_name_en===a.alert_name_en)===i).map((a,i,A)=>({...a,only:TD.wx.list.filter(b=>b.alert_name_en===a.alert_name_en).length<2?(/Picton/.test(a.feature_name_en)?'Picton and Sandbanks area':'Consecon area'):''})):[],", 1)
+    swap('warning source', "<span>From Environment Canada, ${clk(a.publication_datetime)}</span>", "<span>${a.only?a.only+'. ':''}From Environment Canada, ${clk(a.publication_datetime)}</span>", 1)
+    sub('live closures', r",js_\('https://gis\.belleville\.ca/arcgis/rest/services/BV_GIS/Road_Closures.*?\}\)\)\}\}\)", lambda m: "")
+    swap('bus areas', r"/belleville|quinte west|centre hastings|all (school )?(buses|bus|transportation|areas|zones)|tri-?board/i.test(k.text)||!/hastings|frontenac|kingston|addington|prince edward/i.test(k.text)", r"/prince edward|picton|all (school )?(buses|bus|transportation|areas|zones)|tri-?board/i.test(k.text)||!/hastings|frontenac|kingston|addington|belleville|quinte west/i.test(k.text)", 1)
+    swap('bus note', 'None we found mention Belleville. Tap to check.', 'None we found mention the County. Tap to check.', 1); swap('snow day', 'Look for Belleville and Quinte West.', 'Look for Prince Edward County.', 1)
+    swap('closure page', 'https://experience.arcgis.com/experience/5b53b925d48c48738ce37013146b5560', 'https://www.thecounty.ca/news-notices/', 1)
+    swap('closure text', "'No Closures Posted':'Check the Map','See the City’s closure map.'", "'No Closures Posted':'Check the Notices','See the County’s notices.'", 1); swap('closure reach', "more across the city'", "more across the County'", 1)
+    swap('closure pop-up', "tag:'From the City’s closure map',t:'Road Closures'", "tag:'From the County’s notices',t:'Roads Right Now'", 1); swap('closure link', "links:[['Open the City’s closure map',CU]],note:'The City can change these at any time.'", "links:[...RL.slice(0,3).map(k=>['Read the '+k.Street_Name+' notice',k.u]),['See all County notices',CU]],note:'The County can change these at any time. Crashes and weather can close roads with no notice here.'", 1)
+    swap('street count', "' Street'+(S.length>1?'s':'')+' Affected'", "' Road'+(S.length>1?'s':'')+' Affected'", 1)
+    # everyone in the County is on Hydro One's lines
+    sub('power tile', r"G\.push\(ME\.pow==='h'\?tile\((.*?)\):tile\(.*?\)\);", lambda m: "G.push(tile(" + m[1] + "));"); swap('power pop-up', "const h=ME.pow==='h',", "const h=true,", 1)
+    sub('power question', r"\s*<h3>Who sends your power bill\?</h3><div class=\"op_\">.*?</div>", lambda m: "")
+    # County Transit in place of the city bus box
+    swap('city bus box', "tile('#d3d7ee','bus','City Buses'", "tile('#d3d7ee','bus','County Transit'", 1); swap('city bus link', "TPOP['City Buses']", "TPOP['County Transit']", 1); swap('city bus box text', """[data-p="City Buses"]""", """[data-p="County Transit"]""", 1)
+    swap('holiday button', '>City holiday hours</button>', '>County holiday hours</button>', 1); swap('holiday pop-up', "t:'City Holiday Hours',rows:SM.hol,links:[['See the City’s notice',DY.src]]", "t:'County Holiday Hours',rows:SM.hol,note:'Copied from the County’s notice on December 24, 2026.',links:[['See the County’s notice',DY.src]]", 1)
+    swap('questions', '<h2>Big Questions About Belleville</h2>', '<h2>Big Questions About the County</h2>', 1)
+    swap('calendar name', 'PRODID:-//Your Belleville//EN', 'PRODID:-//Your County//EN'); swap('calendar id', '@your-belleville', '@your-county')
+    # the map program loads beside the page in the private preview, and from the top of the real site
+    swap('map program', '<script src="/leaflet.js"></script>', '', 1)
+    swap('map styles', '<link rel="stylesheet" href="/leaflet.css">', '''<script>{const b=/^\\/((buses|help|events|politics|safety)\\/)?(index\\.html)?$/.test(location.pathname)?'/':'';document.write('<link rel="stylesheet" href="'+b+'leaflet.css"><script src="'+b+'leaflet.js"><\\/script>')}</script>''', 1)
+    sub('sources', r'<p id="fh"(.*?)>Last checked .*?</p>', lambda m: '<p id="fh"' + m[1] + '>Last checked December 24, 2026. Addresses are from Statistics Canada’s <a href="https://www150.statcan.gc.ca/n1/pub/46-26-0002/462600022022001-eng.htm">National Address Register</a>, and wards from the <a href="https://open-data-pec.hub.arcgis.com/">County’s open data</a>. Garbage days were read from the County’s <a href="' + GARBAGE + '">collection map</a>. All of these can be out of date, so confirm anything important with the County at 613-476-2148, extension 1023. Weather is from <a href="https://weather.gc.ca/">Environment and Climate Change Canada</a>. Road notices are from the <a href="https://www.thecounty.ca/news-notices/">County’s website</a>. School days are from the <a href="https://www.hpedsb.on.ca/community/resources_available/school_calendar">public school board</a>. Headlines are chosen by a computer from local news outlets. Stories about crime, courts and deaths are left out. Contains information licensed under the Open Government Licence – The Corporation of the County of Prince Edward, the Open Government Licence – Ontario and the Statistics Canada Open Licence.</p>')
+
+GARBAGE = 'https://www.thecounty.ca/wp-content/uploads/2025/07/V1_DRAFT_PEC_CurbsideCollectionMap_2025.pdf'
+TRANSIT = 'https://www.thecounty.ca/public-and-specialized-transit/'
+
+def council(swap, sub):
+    """The Politics page: same sections and look, County wards, and only the parts the County has facts for."""
+    swap('council heading', "'What Belleville council is deciding'", "'What County council is deciding'", 1)
+    swap('empty dates', 'when the City posts them', 'when the County posts them')
+    swap('budget heading', '<h2>City Budget</h2>', '<h2>County Budget</h2>', 1); swap('budget link', '>City Budget</a>', '>County Budget</a>', 1)
+    # opening graphic: who sits on council, and the budget in four boxes
+    swap('hero left', '<h2 id="sh">The Latest Split Vote</h2>', '<h2 id="sh">Your New Council</h2>', 1); swap('budget words', 'Where each $100 of city spending goes, ', 'Where each $100 of County spending goes, ', 1)
+    sub('seats', r"v=Q\[vi_\];if\(!v\)return;", lambda m: "v=Q[vi_]||{d:'9',h:'',f:[],a:[],b:[],none:1};document.body.classList.toggle('nov',!!v.none);")
+    swap('seat state', "s=v.f.includes(n)?'f':v.a.includes(n)?'a':'b',L_=", "s=v.none?'b':v.f.includes(n)?'f':v.a.includes(n)?'a':'b',L_=", 1)
+    swap('seat label', "s==='f'?'for':s==='a'?'against':'absent or not listed'}. See all votes.", "v.none?(m[2]?'Ward '+m[2]+', '+PD.wards[m[2]]:'Mayor'):s==='f'?'for':s==='a'?'against':'absent or not listed'}. ${v.none?'See contact details':'See all votes'}.", 1)
+    swap('seat title', "$('mt').textContent=v.h;$('mm').textContent=`${day(v.d)} · ${vi_+1} of ${Q.length}`;", "if(v.none){$('mt').textContent='A mayor and 13 councillors';$('mm').textContent='Sworn in December 1, 2026. Tap a name to reach them.';return}$('mt').textContent=v.h;$('mm').textContent=`${day(v.d)} · ${vi_+1} of ${Q.length}`;", 1)
+    reach = "if(!PD.votes.length){$('gw').value=b.dataset.w;$('gw').onchange();$('gw').scrollIntoView({block:'center'});return}"
+    swap('seat tap', "const b=e.target.closest('.seat');if(b){", "const b=e.target.closest('.seat');if(b){" + reach, 1)
+    swap('name tap', "const b=e.target.closest('button');if(b&&PD){$('vw').value", "const b=e.target.closest('button');if(b&&PD){" + reach + "$('vw').value", 1)
+    swap('vote columns', "K=w?[...CO,...OLD].filter(x=>x[0]===w):[...CO,...OLD];", "K=[...CO,...OLD].filter(x=>w?x[0]===w:!PD.votes.length||PD.votes.some(v=>v.f.includes(x[0])||v.a.includes(x[0])||v.b.includes(x[0])));", 1)
+    swap('vote year', "<th scope=\"row\"><p>${fmt(v.d,{month:'short',day:'numeric'})", "<th scope=\"row\"><p>${fmt(v.d,{month:'short',day:'numeric',year:'numeric'})", 1)
+    swap('hyphen names', "${esc(n).replace('-','-<br>')}", "<span style=\"white-space:nowrap\">${esc(n)}</span>", 1)
+    swap('left note', "${OLD.includes(k)?' (left)':''}", "", 1)
+    swap('vote graphic title', "vi_?'How Council Split':'The Latest Split Vote'", "'How the Last Council Split'", 1)
+    # latest decisions
+    sub('decisions intro', r"\$\('ll'\)\.innerHTML=`.*?`;", lambda m: "$('ll').innerHTML=`From the ${day(PD.latest.date)} council meeting and the planning meeting before it. ${md(PD.latest.note)}`;")
+    sub('decision details', r"pop\(\{t,rows:\[\['Result',a\],\['What it means',c\],\['On record'.*?\}\)\};", lambda m: "pop({t,rows:[['Result',a],['What it means',c]],links:d})};")
+    swap('decision tick', '<b class="dn">${esc(a)}</b>', '<b class="dn${a==="Approved"?"":" w_"}">${esc(a)}</b>', 1)
+    # budget: the County's own per-$100,000 figure, with no street lookup
+    sub('street box', r'<label for="st">Your street</label>.*?</details><label for="tv">', '<div hidden><input id="st"><div id="dy"></div><div id="hn"><input id="hv"></div><p id="sm"></p><select id="ta" aria-hidden="true"></select></div><label for="tv">')
+    sub('street lookup', r"street\(\);get\('streets\.json'\).*?\}\);\n", lambda m: "$('ta').value=0;tax();\n")
+    swap('tax note', 'Estimate only. Water and sewer are extra.', 'Estimate for the County part of your tax bill. School taxes, water and sewer are extra.', 1)
+    sub('tax method', r'It scales the City’s own \$250,000 example and assumes your assessment does not change\.', 'The County says the 3.56% increase adds $37.38 a year for each $100,000 of assessed value. We worked out the rest from those two numbers. It assumes your assessment does not change.')
+    swap('small boxes', 'R=S.filter(x=>x[2]/T>=.04)', 'R=S.filter(x=>x[2]/T>=.05)', 1); swap('small boxes, rest', 'S.filter(x=>x[2]/T<.04)', 'S.filter(x=>x[2]/T<.05)', 1)
+    swap('projects summary', 'Biggest projects over 10 years', 'Biggest projects in 2026', 1); swap('police summary', 'Police costs and this year’s request', 'Police costs, 2025 and 2026', 1); swap('police column', '<th scope="col">Net operating cost</th>', '<th scope="col">Policing budget</th>', 1); swap('garbage picture', "Object.assign(HI,{tnet:", "IC.bin=HI.bin;Object.assign(HI,{tnet:", 1); swap('projects column', 'Over 10 years', '2026', 1)
+    # what could get built: a list, until there is County map data
+    sub('development intro', r'From the City’s map of applications, without small requests such as sheds\.', 'From County planning notices and minutes since December 2026. This is not every application.')
+    swap('development map', '<div id="pmap" role="region" aria-label="Map of development applications"></div>', '<div id="pmap" hidden></div>', 1)
+    swap('development list', "dcut(true);pmap()}", "dcut(true)}", 1); swap('development redraw', "PLd?pmap():pload()", "PLd||pload()", 1); swap('development tap', "if(!b||!PM)return;", "if(!b)return;", 1); swap('development move', "PM.setView(DL()[i].c,14);if(PQ.matches)return;", "return;", 1)
+    # council by ward
+    swap('ward list', "['Mayor','Ward 1, Belleville','Ward 2, Thurlow'].map((w,i)=>", "['Mayor',...Object.entries(PD.wards).map(([n,w])=>'Ward '+n+', '+w)].map((w,i)=>", 1)
+    swap('ward names', "'Ward '+c[2]+(c[2]===1?' (Belleville)':' (Thurlow)')", "'Ward '+c[2]+', '+PD.wards[c[2]]", 1)
+    # get involved
+    sub('speaking deadline', r"const due=m=>.*?'Ask by 4:30 pm on the Tuesday before the meeting\.';", lambda m: "const m=PD.meet.find(m=>m>=t);$('gd').textContent=m?`The next council meeting is ${long(m)}.`:'';")
+    sub('how to speak', r'<p>Anyone can ask to speak, for up to 10 minutes\..*?</p>', '<p>Email the Clerk to ask how to speak or send comments. The Clerk will tell you the deadline.</p>')
+    sub('speak link', r'<a href="https://forms\.belleville\.ca/Corporate-Services/Request-to-Appear[^>]*>Ask to speak</a>', '<a href="mailto:clerks@pecounty.on.ca">clerks@pecounty.on.ca</a>')
+    sub('development comment', r'<p>Email <a href="mailto:planning@belleville\.ca">.*?</p>', '<p>Each public notice names the planner to write to. Send your view before the meeting, or email <a href="mailto:clerks@pecounty.on.ca">clerks@pecounty.on.ca</a> to speak.</p>')
+    sub('report a problem', r'<p>Potholes, streetlights, garbage and more\..*?</p><p>.*?</p>', '<p>Potholes, garbage and more. Tell the County online or call <a href="tel:6134762148">613-476-2148</a>.</p><p><a href="https://www.thecounty.ca/government/customer-service/" target="_blank" rel="noopener">Report a problem</a></p>')
+    sub('watch or attend', r'<p>Council meets at City Hall.*?</p><p>.*?</p>', '<p>Council meets at Shire Hall, 332 Picton Main Street, Picton. Meetings are open to the public and streamed online.</p><p><a href="https://www.youtube.com/user/CountyofPrinceEdward/" target="_blank" rel="noopener">Watch on YouTube</a></p>')
+    sub('updates', r'<p>Sign up for City news.*?</p><p>.*?</p>', '<p>Get the County’s monthly newsletter and notices by email.</p><p><a href="https://www.thecounty.ca/newsletter-signup/" target="_blank" rel="noopener">Subscribe to County news</a></p>')
+    sub('council styles', r'</head>|<header class="w">', lambda m: '<style>.bar select{min-height:44px;border:1px solid var(--line);border-radius:22px;background:var(--bg);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;cursor:pointer}.bar select:hover{border-color:var(--ink)}.bar select.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}#hero .tl_{position:absolute;inset:2px;border-radius:8px;padding:12px 14px;color:#12242c;font-size:16px;line-height:1.25}#hero .tl_ b{display:block;font-size:clamp(26px,3.4vw,40px);line-height:1.1}.nov #hero .lg,.nov #mp,.nov #mn,.nov #sts .res,.nov #vf,.nov #vfd,.nov #vn,.nov .vm,.nov #vt,.nov #vm{display:none!important}.dv{grid-template-columns:minmax(0,1fr)!important}#hero #sts{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:18px 4px;height:auto;aspect-ratio:auto;min-height:0;padding:14px 0 6px;margin:0;max-width:none;width:100%}#sts::before,#sts::after{display:none!important}#sts .seat{position:static!important;transform:none!important;margin:0;width:auto;min-height:64px;white-space:normal}.nov #sts .seat .bd{stroke-dasharray:none;fill:#a9d3e2;stroke:none}#sts .seat[aria-label^=Mayor]{order:-1}.nov #sts .seat[aria-label^=Mayor] .bd{fill:#fff}.nov #hero .mo{display:block;text-align:center}#hero #sts .res{position:static!important;transform:none!important;grid-column:1/-1;order:20;text-align:center;margin:0}@media(max-width:560px){#hero #sts{grid-template-columns:repeat(4,minmax(0,1fr))}}#pol .cc{grid-template-columns:repeat(auto-fill,minmax(250px,1fr))!important}#pol .cc>div{display:block;grid-column:auto!important}#pol .cc>div button{width:100%}#pol .bcard{grid-column:1/-1}.cutb[hidden]{display:none!important}#la .dn.w_::before,#la .dn.w_::after{content:none!important}</style>' + m[0])
+
+def build(h):
+    missed = []
+    def swap(name, old, new, count=None, must=True):
+        """Replace exact text. count=None means every copy."""
+        nonlocal h
+        n = h.count(old)
+        if not n or count and n != count:
+            if must: missed.append(f'{name} (found {n}, expected {count or "1 or more"})')
+            return
+        h = h.replace(old, new)
+    def sub(name, pattern, new, must=True, flags=re.S):
+        nonlocal h
+        h2, n = re.subn(pattern, lambda m: new(m) if callable(new) else new, h, count=1, flags=flags)
+        if not n and must: missed.append(name)
+        h = h2
+
+    # --- names and descriptions
+    sub('page list', r'<script type="application/json" id="pages">.*?</script>', '<script type="application/json" id="pages">' + json.dumps(PAGES, ensure_ascii=False) + '</script>')
+    sub('title', r'<title>.*?</title>', '<title>' + PAGES[START][2] + '</title>\n<meta name="claude:search" content="' + SEARCH + '">')
+    sub('description', r'<meta name="description" content="[^"]*">', '<meta name="description" content="' + PAGES[START][3] + '">')
+    sub('canonical link', r'<link rel="canonical"[^>]*>', '', must=False)
+    h = re.sub(r'<meta property="og:(image|image:width|image:height|image:alt|url)" content="[^"]*">\n?', '', h)
+    sub('share name', r'<meta property="og:site_name" content="[^"]*">', '<meta property="og:site_name" content="Your County">')
+    sub('share title', r'<meta property="og:title" content="[^"]*">', '<meta property="og:title" content="Your County: what’s happening in Prince Edward County, all in one place">')
+    sub('share description', r'<meta property="og:description" content="[^"]*">', '<meta property="og:description" content="Events from every local calendar in Prince Edward County, in one list. Free and independent.">')
+    sub('https redirect', r'<script>/\* always use the private \(https\) address \*/.*?</script>\n?', '', must=False)
+    sub('search-engine facts', r'<script type="application/ld\+json">.*?</script>', '', must=False)
+    swap('visit counter', '<script src="/visits.js" defer></script>', '', must=False)   # make_pages.py puts it back once the counter's address is known
+
+    # --- logo
+    sub('logo', r'(<a class="brand" href="/" aria-label=")Your Belleville(, home page">)<svg.*?</svg>', lambda m: m[1] + 'Your County' + m[2] + LOGO)
+
+    # --- which sections show
+    def nav(m):
+        out = m[0]
+        for i, sec in NAV.items():
+            a = re.search(r'<a href="[^"]*" id="' + i + r'"[^>]*>[^<]*</a>', out)
+            if not a: missed.append('menu link ' + i); continue
+            new = re.sub(r' aria-current="true"', '', a[0])
+            if i in NAV_NAMES: new = re.sub(r'>[^<]*</a>', '>' + NAV_NAMES[i] + '</a>', new)
+            if sec not in SECTIONS: new = new.replace(' id="', ' style="display:none" id="', 1)
+            out = out.replace(a[0], new)
+        return out
+    sub('menu', r'<nav aria-label="Sections">.*?</nav>', nav)
+    known = "|".join(sorted(SECTIONS))
+    # any section that is not switched on opens the start section instead
+    sub('first view', r"(isP=h\.startsWith\('#politics'\);view_=)(.*?);swap\(\)\}", lambda m: f"{m[1]}({m[2]});if(!/^({known})$/.test(view_)){{view_='{START}';isP=false}}swap()}}")
+    sub('view on link', r"(const pl=h\.startsWith\('politics'\),vw_=)(.*?);", lambda m: "const pl0_=h.startsWith('politics'),vw0_=" + re.sub(r'\bpl\b', 'pl0_', m[2]) + f",vw_=/^({known})$/.test(vw0_)?vw0_:'{START}',pl=vw_==='politics';")
+
+    # --- events: the County has no single home town, so the village is always named
+    swap('all-day events', "span=w=>w[2]?t12(w[1])+' – '+t12(w[2]):'from '+t12(w[1]);", "span=w=>!w[1]?'All day':w[2]?t12(w[1])+' – '+t12(w[2]):'from '+t12(w[1]);", 1)
+    swap('all-day end time', "(w[1]>'20'?'24':add_(w[1]))", "(!w[1]||w[1]>'20'?'24':add_(w[1]))")
+    swap('town filter', "area&&v[2]!=='Belleville'||", "area&&v[2]!==area||", 1); swap('town summary', "area&&'In Belleville'", "area&&'In '+area", 1)
+    swap('town choice', "$('area').onclick=()=>{area=area?'':'b';draw()};", "$('area').onchange=()=>{area=$('area').value;draw()};", 1)
+    swap('town state', "for(const[i,v]of[['free',free],['area',!!area]])$(i).setAttribute('aria-pressed',v);", "$('free').setAttribute('aria-pressed',free);towns();$('area').value=area;$('area').classList.toggle('on',!!area);", 1)
+    swap('town list', "const save=()=>{try{localStorage.setItem('ab-f'", "const towns=()=>{if($('area').length>1||!E.length)return;const C={},t=now()[0];for(const e of E)if(e.when.some(w=>w[0]>=t)){const v=V[e.v][2];if(v&&v!=='Prince Edward County')C[v]=(C[v]||0)+1}for(const v of Object.keys(C).sort((a,b)=>C[b]-C[a]))$('area').add(new Option(v,v));if(area&&!C[area])area=''};\nconst save=()=>{try{localStorage.setItem('ab-f'", 1)
+    swap('town remembered', "area=JSON.parse(localStorage.getItem('ab-f')||'{}').area==='b'?'b':''", "area=JSON.parse(localStorage.getItem('ab-f')||'{}').area||''", 1)
+    swap('place names', "const where=v=>esc(v[0])+(v[2]==='Belleville'?'':', '+esc(v[2]));", "const where=v=>esc(v[0])+(v[2]&&v[2]!=='Prince Edward County'&&!v[0].includes(v[2])?', '+esc(v[2]):'');", 1)
+    swap('distance note', "v[3]!=null&&v[2]!=='Belleville'?", "false?", 1)
+    swap('home-town test', "V[e.v][2]==='Belleville'", "true", must=False)
+    swap('town button', '<button id="area" aria-pressed="false">Only in Belleville</button>', '<select id="area" aria-label="Village"><option value="">Anywhere</option></select>', 1)
+    swap('event link', "u=e.link||'https://bayofquinte.ca/event/'+e.url+(e.dated?'/'+f[0]:'')+'/'", "u=e.link||''", 1)
+    swap('events heading, phone', 'on in Belleville', 'on in the County')
+    swap('events heading', "+pl+' Belleville'", "+'in '+(area||'the County')", 1)
+
+    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub)
+
+    # --- the private preview serves this page from a folder, not from the top of a website: load data beside the page, and leave the address alone
+    swap('preview base', "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),", "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),PV_=!Object.values(PG).some(x=>x[0]===location.pathname.replace(/index\\.html$/,'').replace(/\\/?$/,'/')),BASE_=PV_?new URL('.',document.baseURI).href:'/',", 1)
+    swap('data address', "fetch('/'+u,", "fetch(BASE_+u,", 1); swap('settings address', "fetch('/config.json')", "fetch(BASE_+'config.json')", 1)
+    swap('page address', "if(u!==location.pathname+location.search+h)history.replaceState(history.state,'',u);", "if(!PV_&&u!==location.pathname+location.search+h)history.replaceState(history.state,'',u);", 1)
+    # --- footer
+    swap('who runs it', '<b>Run by a Belleville resident, not the City.</b>', '<b>An independent community project, not run by the County.</b>', 1)
+    sub('events sources', r'<div id="fe">.*?</details></div>', FOOT_EVENTS)
+    sub('not affiliated', r'Independent project, not affiliated with the City of Belleville or any of these sources\.[^<]*', 'Independent project, not affiliated with the County of Prince Edward or any of these sources.')
+    sub('visit counting note', r'<p>(We count visits and taps to make the site better\..*?</p>)', lambda m: '<p id="vcn" hidden>' + m[1])   # make_pages.py shows it when the counter is on
+    return h, missed
+
+def visible_belleville(h):
+    """Places the word Belleville would still be seen in a switched-on section's fixed text (a rough check; the browser test is the real one)."""
+    body = re.sub(r'<script.*?</script>|<style.*?</style>', ' ', h, flags=re.S)
+    return len(re.findall('Belleville', re.sub(r'<[^>]+>', ' ', body)))
+
+def main(src=None, out='public/index.html'):
+    if src: h = Path(src).read_text()
+    else:
+        r = subprocess.run(['curl', '-sS', '-L', '--fail', '-m', '45', '-A', 'YourCounty/1.0 (sister site; yourcommunitydashboard@gmail.com)', LIVE], capture_output=True)
+        if r.returncode: sys.exit('STOPPED: yourbelleville.ca did not answer')
+        h = r.stdout.decode('utf-8')
+    new, missed = build(h)
+    if missed:
+        print('NOT WRITTEN. Belleville’s page changed where these County steps apply:'); [print('  -', m) for m in missed]; sys.exit(2)
+    old = Path(out).read_text() if Path(out).exists() else ''
+    Path(out).write_text(new); print(f'Built from {"file" if src else "the live site"}: {len(new):,} characters, {"no change" if new == old else "CHANGED since last build"}. Sections on: {", ".join(sorted(SECTIONS))}.')
+if __name__ == '__main__': main(*sys.argv[1:3])

@@ -1,0 +1,82 @@
+name: Update and deploy
+on:
+  schedule:
+    - cron: '47 9 * * *'    # 4:47 am in winter, so the day starts fresh
+    - cron: '17 19 * * *'   # 2:17 pm in winter, after the day's police reports and County notices
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+    outputs:
+      ready: ${{ steps.pack.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.13'
+      - name: Get the last good copy of everything
+        run: |
+          mkdir -p /tmp/keep
+          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C /tmp/keep; fi
+          if git fetch -q --depth=1 origin today; then git show FETCH_HEAD:today.json > public/today.json; fi
+          sudo apt-get install -y -qq poppler-utils > /dev/null
+      - name: Update what is due. A source that fails keeps its last good copy
+        env:
+          COUNCIL_ON: ${{ vars.COUNCIL_ON }}
+          WORKER_URL: ${{ vars.WORKER_URL }}
+        run: python scripts/build.py /tmp/keep ${{ github.event_name != 'push' && '--all' || '' }}
+      - name: Save the good copies
+        env:
+          REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
+        run: |
+          # one copy with no history, so contact details from an old event do not stay behind
+          rm -rf /tmp/data && mkdir /tmp/data && cp /tmp/keep/*.json /tmp/data/ && cd /tmp/data && git init -q -b data && git add -A
+          git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && git push -qf "$REPO" data
+      - name: Make the site, with a page for each tab
+        run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL }}"
+      - name: Check the whole site before it goes online
+        run: python scripts/check_site.py
+      - name: Open every page in real browsers (Chrome's and Safari's engines)
+        run: |
+          pip install -q playwright==1.63.0
+          get() { timeout 240 python -m playwright install --with-deps chromium webkit > /dev/null; }
+          get || (echo "The browser download stalled, trying again" && sleep 10 && get)
+          python tests/site_test.py || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py)
+      - id: pack
+        if: vars.SITE_URL != ''
+        run: echo "ready=yes" >> "$GITHUB_OUTPUT"
+      - uses: actions/configure-pages@v6
+        if: vars.SITE_URL != ''
+      - uses: actions/upload-pages-artifact@v5
+        if: vars.SITE_URL != ''
+        with:
+          path: site
+  deploy:                       # nothing goes online until SITE_URL is set
+    needs: update
+    if: needs.update.outputs.ready == 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Wait, if GitHub had a hiccup
+        if: steps.d.outcome == 'failure'
+        run: sleep 45
+      - name: Try once more
+        if: steps.d.outcome == 'failure'
+        uses: actions/deploy-pages@v5

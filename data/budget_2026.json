@@ -1,0 +1,378 @@
+{
+ "spend": [
+  [
+   "Roads, bridges and transit",
+   18422,
+   18956,
+   "Roads and transit",
+   "road"
+  ],
+  [
+   "County hall",
+   11302,
+   11674,
+   "County hall",
+   "hall"
+  ],
+  [
+   "Police, fire and protection",
+   10333,
+   11215,
+   "Police and fire",
+   "shield"
+  ],
+  [
+   "Recreation, parks and culture",
+   7539,
+   8508,
+   "Parks and recreation",
+   "tree"
+  ],
+  [
+   "Social and family services",
+   4177,
+   6606,
+   "Social services",
+   "people"
+  ],
+  [
+   "Health and ambulance",
+   4137,
+   4571,
+   "Health",
+   "heart"
+  ],
+  [
+   "Planning, business and community programs",
+   2866,
+   3130,
+   "Planning and business",
+   "plan"
+  ],
+  [
+   "Garbage and recycling",
+   2106,
+   1665,
+   "Waste",
+   "bin"
+  ]
+ ],
+ "parts": {
+  "Roads and transit": [
+   "Getting around the County in every season.",
+   [
+    [
+     "Road crews and running costs, after fees",
+     4760.6
+    ],
+    [
+     "Savings for rebuilding roads",
+     3943.3
+    ],
+    [
+     "Plowing and salting",
+     2642.4
+    ],
+    [
+     "Fixing road surfaces",
+     2291.2
+    ],
+    [
+     "Engineering staff",
+     1447.7
+    ],
+    [
+     "Trucks, equipment and garages",
+     953.4
+    ],
+    [
+     "Ditches, mowing and roadsides",
+     840.0
+    ],
+    [
+     "Mapping",
+     567.0
+    ],
+    [
+     "Loan payments for roads and gravel pits",
+     486.3
+    ],
+    [
+     "Finding buried pipes and cables",
+     300.5
+    ],
+    [
+     "Buses, after fares and grants",
+     245.7
+    ],
+    [
+     "Streetlights",
+     211.6
+    ],
+    [
+     "Bridges",
+     148.0
+    ],
+    [
+     "Road signs",
+     86.0
+    ],
+    [
+     "Rural internet and other costs",
+     32.2
+    ]
+   ],
+   "Savings are set aside now for bigger road jobs later. Parking is not here because its fees cover its cost."
+  ],
+  "Police and fire": [
+   "Keeping people safe, including police, firefighters and flood control.",
+   [
+    [
+     "Police (OPP), after savings and grants",
+     4818.4
+    ],
+    [
+     "Fire service",
+     4130.2
+    ],
+    [
+     "Savings for fire trucks and equipment",
+     713.8
+    ],
+    [
+     "Quinte Conservation, for flood control and local rivers",
+     732.4
+    ],
+    [
+     "Bylaw enforcement",
+     599.0
+    ],
+    [
+     "Loan payments for fire services",
+     220.7
+    ]
+   ],
+   "Building permits are not here because permit fees cover their cost."
+  ],
+  "County hall": [
+   "The people and systems that keep the County running.",
+   [
+    [
+     "Computers and technology",
+     2522.4
+    ],
+    [
+     "Finance and tax billing",
+     2066.2
+    ],
+    [
+     "Human resources",
+     1463.4
+    ],
+    [
+     "Savings for buildings and other projects",
+     1085.0
+    ],
+    [
+     "Insurance",
+     984.3
+    ],
+    [
+     "Clerk’s office",
+     942.6
+    ],
+    [
+     "Council",
+     882.4
+    ],
+    [
+     "Chief Administrative Officer’s office",
+     754.8
+    ],
+    [
+     "Property assessment, done by MPAC",
+     562.9
+    ],
+    [
+     "Studies",
+     225.0
+    ],
+    [
+     "The 2026 election, after savings",
+     132.5
+    ],
+    [
+     "Bank fees and tax rebates",
+     53.0
+    ]
+   ],
+   ""
+  ],
+  "Parks and recreation": [
+   "Places to play, skate, read and remember.",
+   [
+    [
+     "Arenas and community centres",
+     2264.8
+    ],
+    [
+     "Prince Edward County Public Library",
+     1852.0
+    ],
+    [
+     "Looking after County buildings and grounds",
+     1184.3
+    ],
+    [
+     "Museums",
+     1072.1
+    ],
+    [
+     "Trails and outdoor spaces",
+     901.2
+    ],
+    [
+     "Parks",
+     336.2
+    ],
+    [
+     "Community halls",
+     303.8
+    ],
+    [
+     "Harbours, docks and marina",
+     259.6
+    ],
+    [
+     "Loan payments for the Wellington community centre",
+     184.2
+    ],
+    [
+     "Prince Edward Fitness and Aquatic Centre",
+     150.0
+    ]
+   ],
+   "These are the costs left after fees such as ice rentals."
+  ],
+  "Social services": [
+   "Help for people who need housing, income or long-term care, and grants to local groups.",
+   [
+    [
+     "Social housing",
+     1442.4
+    ],
+    [
+     "Loan payments for the new H.J. McFarland long-term care home",
+     1330.0
+    ],
+    [
+     "Grants to community groups",
+     1016.7
+    ],
+    [
+     "H.J. McFarland Memorial Home, after fees and grants",
+     919.9
+    ],
+    [
+     "Social assistance",
+     860.4
+    ],
+    [
+     "Affordable housing",
+     523.1
+    ],
+    [
+     "Savings for the long-term care home",
+     461.1
+    ],
+    [
+     "Community safety plan",
+     52.0
+    ]
+   ],
+   "Prince Edward-Lennox and Addington Social Services runs social housing and social assistance, and the County pays a share."
+  ],
+  "Health": [
+   "Paramedics and public health. Most health care is paid for by the Province, not the County.",
+   [
+    [
+     "Paramedics, after provincial grants",
+     3192.4
+    ],
+    [
+     "Public health unit",
+     603.7
+    ],
+    [
+     "Bringing doctors here",
+     400.5
+    ],
+    [
+     "Hospital support and building",
+     160.2
+    ],
+    [
+     "Cemeteries",
+     157.3
+    ],
+    [
+     "Loan payments for ambulances",
+     57.1
+    ]
+   ],
+   ""
+  ],
+  "Planning and business": [
+   "Deciding what gets built, and working with businesses and residents.",
+   [
+    [
+     "Community programs, communications and business support",
+     2230.2
+    ],
+    [
+     "Planning and development approvals",
+     900.0
+    ]
+   ],
+   ""
+  ],
+  "Waste": [
+   "Curbside pickup and the seven waste sites.",
+   [
+    [
+     "Garbage pickup and waste sites, after fees",
+     1029.3
+    ],
+    [
+     "Green bin pickup",
+     299.4
+    ],
+    [
+     "Recycling",
+     266.5
+    ],
+    [
+     "Savings for waste services",
+     65.0
+    ],
+    [
+     "Trash Bash clean-up",
+     4.9
+    ]
+   ],
+   "Bag tags and waste site fees bring in $1.4 million, which is already taken off."
+  ]
+ },
+ "total": [
+  60881261,
+  66325185
+ ],
+ "income": [
+  6869816,
+  9457290
+ ],
+ "raised": [
+  54011445,
+  56867895
+ ]
+}

@@ -1,0 +1,851 @@
+{
+ "checked": "2026-12-24",
+ "t": [
+  {
+   "id": "doctor",
+   "i": "doc",
+   "t": "I need a doctor",
+   "h": "Finding a Doctor",
+   "s": [
+    {
+     "n": "Health811",
+     "d": "Talk to a nurse about what is wrong and where to go.",
+     "f": [
+      "Open 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 811",
+       "811"
+      ]
+     ],
+     "web": [
+      [
+       "Chat online",
+       "https://health811.ontario.ca/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Community Clinic, Prince Edward Family Health Team",
+     "d": "For County residents with no family doctor. You need to book. It is not a walk-in clinic. Same-day and next-day visits are often open.",
+     "f": [
+      "By appointment",
+      "Visits are in Wellington for now"
+     ],
+     "call": [
+      [
+       "Call 613-476-0400 ext. 2",
+       "6134760400,2"
+      ]
+     ],
+     "web": [
+      [
+       "Book online",
+       "https://princeedwardfht.com/community-clinic/"
+      ]
+     ]
+    },
+    {
+     "n": "Health Care Connect",
+     "d": "Get on the list for a family doctor or nurse practitioner. Have your health card ready.",
+     "f": [
+      "By phone, 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 811",
+       "811"
+      ]
+     ],
+     "web": [
+      [
+       "Register online",
+       "https://www.ontario.ca/page/find-family-doctor-or-nurse-practitioner"
+      ]
+     ]
+    },
+    {
+     "n": "Picton hospital emergency",
+     "d": "For urgent problems that cannot wait. If a life is in danger, call 911.",
+     "f": [
+      "Open 24 hours",
+      "403 Picton Main St"
+     ],
+     "call": [
+      [
+       "Call 613-476-1008",
+       "6134761008"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://quintehealth.ca/hospital/prince-edward-county-memorial-hospital/"
+      ]
+     ]
+    },
+    {
+     "n": "Walk-in clinics in Belleville",
+     "d": "The nearest clinics that take walk-ins. The hospital keeps a list with hours.",
+     "f": [
+      "Call before you drive"
+     ],
+     "call": [],
+     "web": [
+      [
+       "See the list",
+       "https://quintehealth.ca/care-service/emergency-department/know-where-to-go/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "food",
+   "i": "food",
+   "t": "I need food",
+   "h": "Food and Meals",
+   "s": [
+    {
+     "n": "Picton United Church Food Bank",
+     "d": "Free groceries.",
+     "f": [
+      "Fri 9 am – noon",
+      "12 Chapel St, Picton"
+     ],
+     "call": [
+      [
+       "Call 613-476-8516",
+       "6134768516"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://pictonfoodbank.ca/"
+      ]
+     ],
+     "start": 1,
+     "hol": [
+      "It may be closed over the holidays. Call first.",
+      "2027-01-07"
+     ]
+    },
+    {
+     "n": "Storehouse Food Bank",
+     "d": "Free groceries for Wellington, Bloomfield, Consecon, Hillier, Rednersville and nearby.",
+     "f": [
+      "Wed 10 am – noon and 1 – 3 pm",
+      "Other days by appointment",
+      "304 Niles St, Wellington"
+     ],
+     "call": [
+      [
+       "Call 613-921-0991",
+       "6139210991"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://wellingtonfoodbank.org/"
+      ]
+     ],
+     "hol": [
+      "It may be closed over the holidays. Call first.",
+      "2027-01-07"
+     ]
+    },
+    {
+     "n": "Salvation Army, Picton",
+     "d": "Food bank and emergency food. They ask for photo ID, and proof of your address and income. Call if you don’t have them.",
+     "f": [
+      "Tue, Wed, Thu 9 am – noon",
+      "46 Elizabeth St, Picton"
+     ],
+     "call": [
+      [
+       "Call 613-476-3159",
+       "6134763159"
+      ]
+     ],
+     "web": [
+      [
+       "Listing",
+       "https://www.southeasthealthline.ca/displayservice.aspx?id=151807"
+      ]
+     ]
+    },
+    {
+     "n": "Soup’s On",
+     "d": "A hot bowl of soup and a roll. Pay what you like, or nothing.",
+     "f": [
+      "Tue 11:30 am – 1 pm",
+      "St. Andrew’s Anglican Church hall",
+      "244 Wellington Main St"
+     ],
+     "call": [
+      [
+       "Call 613-399-1774",
+       "6133991774"
+      ]
+     ],
+     "web": [
+      [
+       "County food list",
+       "https://vitalsigns.thecountyfoundation.ca/data/post/food-programs"
+      ]
+     ],
+     "hol": [
+      "It may be closed over the holidays. Call first.",
+      "2027-01-07"
+     ]
+    },
+    {
+     "n": "Community pantry, Picton library",
+     "d": "Take what you need during library hours. It is on the lower level.",
+     "f": [
+      "Open when the library is",
+      "208 Picton Main St"
+     ],
+     "call": [
+      [
+       "Call 613-476-5962",
+       "6134765962"
+      ]
+     ],
+     "web": [
+      [
+       "County food list",
+       "https://vitalsigns.thecountyfoundation.ca/data/post/food-programs"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "money",
+   "i": "money",
+   "t": "I need help with money",
+   "h": "Money and Bills",
+   "s": [
+    {
+     "n": "Prince Edward-Lennox and Addington Social Services",
+     "d": "Apply for Ontario Works, which helps pay for food and housing. Ask about emergency help with rent, heat and power bills too. Press 2 when they answer.",
+     "f": [
+      "Mon to Fri 8:30 am – 4:30 pm",
+      "Office at 229 Picton Main St"
+     ],
+     "call": [
+      [
+       "Call 1-866-354-0957",
+       "18663540957"
+      ]
+     ],
+     "web": [
+      [
+       "How it works",
+       "https://lennox-addington.on.ca/resident-services/social-services/other-supports/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Prince Edward Learning Centre",
+     "d": "Free help with budgeting, benefits and taxes.",
+     "f": [
+      "Call to see if you qualify"
+     ],
+     "call": [
+      [
+       "Call 613-476-1811",
+       "6134761811"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://pelc.ca/"
+      ]
+     ]
+    },
+    {
+     "n": "Community Advocacy and Legal Centre",
+     "d": "Free legal help for people with low income, including benefits you were refused.",
+     "f": [
+      "Mon to Fri 9 am – noon and 1 – 5 pm",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 1-877-966-8686",
+       "18779668686"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://communitylegalcentre.ca/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "stay",
+   "i": "bed",
+   "t": "I need a place to stay",
+   "h": "A Place to Stay",
+   "s": [
+    {
+     "n": "Emergency housing, daytime",
+     "d": "Social Services can tell you what help is open to you now. Press 2 when they answer.",
+     "f": [
+      "Mon to Fri 8:30 am – 4:30 pm"
+     ],
+     "call": [
+      [
+       "Call 1-866-354-0957",
+       "18663540957"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://lennox-addington.on.ca/resident-services/social-services/"
+      ]
+     ],
+     "start": "During the day"
+    },
+    {
+     "n": "211 Ontario",
+     "d": "For evenings, nights, weekends and holidays. Say you are in Prince Edward County and need somewhere to stay tonight.",
+     "f": [
+      "Open 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 211",
+       "211"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://211ontario.ca/"
+      ]
+     ],
+     "start": "Nights and weekends"
+    },
+    {
+     "n": "Very cold nights",
+     "d": "A bed may be found for you when it is −15° or colder. Call or go to the Salvation Army during the day.",
+     "f": [
+      "Tue, Wed, Thu 9 am – noon",
+      "46 Elizabeth St, Picton"
+     ],
+     "call": [
+      [
+       "Call 613-476-3159",
+       "6134763159"
+      ]
+     ],
+     "web": [
+      [
+       "County notice, last winter",
+       "https://www.thecounty.ca/county_news_notices/community-support-available-during-extreme-cold-conditions-2/"
+      ]
+     ]
+    },
+    {
+     "n": "St. Leonard’s youth housing",
+     "d": "Emergency and longer-term housing for ages 15 to 24.",
+     "f": [
+      "Age 15 to 24",
+      "Hastings and Prince Edward"
+     ],
+     "call": [
+      [
+       "Call 613-955-0172",
+       "6139550172"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://stleonardshpe.ca/housing-services/"
+      ]
+     ]
+    },
+    {
+     "n": "Grace Inn Shelter",
+     "d": "The nearest overnight shelter we found, in Belleville. For adults, with meals and showers. They may turn you away if you have been drinking or using drugs.",
+     "f": [
+      "Age 18 and up",
+      "Free",
+      "315 Church St, Belleville"
+     ],
+     "call": [
+      [
+       "Call 613-966-2898",
+       "6139662898"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://www.graceinnshelter.com/"
+      ]
+     ]
+    },
+    {
+     "n": "Tenant Hotline",
+     "d": "Free legal help if you are facing eviction or your landlord won’t fix something.",
+     "f": [
+      "Mon to Fri 9 am – noon and 1 – 5 pm",
+      "For people with low income"
+     ],
+     "call": [
+      [
+       "Call 1-877-966-8686",
+       "18779668686"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://communitylegalcentre.ca/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "talk",
+   "i": "talk",
+   "t": "I need someone to talk to",
+   "h": "Someone to Talk To",
+   "s": [
+    {
+     "n": "Mental Health and Crisis Services",
+     "d": "Talk to someone now, or walk in. You don’t have to be in crisis, and you can call about someone else.",
+     "f": [
+      "Phone open 24 hours",
+      "Walk in Mon to Fri 8:30 am – 5 pm",
+      "Belleville General Hospital, WCA Wing, 4th floor",
+      "Age 16 and up",
+      "Free, no referral"
+     ],
+     "call": [
+      [
+       "Call 1-888-757-7766",
+       "18887577766"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://quintehealth.ca/care-service/mental-health/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "988 Suicide Crisis Helpline",
+     "d": "If you are thinking about suicide, or worried about someone. Call or text.",
+     "f": [
+      "Open 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 988",
+       "988"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://988.ca/"
+      ]
+     ]
+    },
+    {
+     "n": "Canadian Mental Health Association, Picton",
+     "d": "Walk in for help with mental health, alcohol or drugs. No appointment needed.",
+     "f": [
+      "Wed 9:30 am – 2:30 pm",
+      "35 Bridge St, Picton"
+     ],
+     "call": [
+      [
+       "Call 613-967-4734",
+       "6139674734"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://cmhahpe.ca/find-help/"
+      ]
+     ],
+     "hol": [
+      "Check that it is open on December 30 before you go.",
+      "2026-12-30"
+     ]
+    },
+    {
+     "n": "Children’s Mental Health Services",
+     "d": "Counselling for children, teens and their families.",
+     "f": [
+      "Mon to Thu 8:30 am – 7 pm",
+      "Fri 8:30 am – 4:30 pm",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 613-966-3100",
+       "6139663100"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://www.cmhsonline.ca/"
+      ]
+     ],
+     "hol": [
+      "Closed December 24 to 28. For support then, call or text 988.",
+      "2026-12-28"
+     ]
+    },
+    {
+     "n": "ConnexOntario",
+     "d": "Finds help for alcohol, drugs, gambling or mental health.",
+     "f": [
+      "Open 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 1-866-531-2600",
+       "18665312600"
+      ]
+     ],
+     "web": [
+      [
+       "Chat or text",
+       "https://connexontario.ca/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "safe",
+   "i": "safe",
+   "t": "I don’t feel safe at home",
+   "h": "Safety at Home",
+   "s": [
+    {
+     "n": "Alternatives for Women",
+     "d": "Private, free help for women facing violence at home in the County, including a ride to a shelter.",
+     "f": [
+      "Crisis line open 24 hours",
+      "Free"
+     ],
+     "call": [
+      [
+       "Call 613-476-2787",
+       "6134762787"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://alternativesforwomen.org/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Three Oaks",
+     "d": "The shelter in Belleville for women and children facing violence at home.",
+     "f": [
+      "Open 24 hours"
+     ],
+     "call": [
+      [
+       "Call 613-966-3074",
+       "6139663074"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://www.threeoaks.ca/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Sexual Assault Centre for Quinte",
+     "d": "Private support for anyone who has lived through sexual violence, whenever it happened.",
+     "f": [
+      "Crisis line open 24 hours"
+     ],
+     "call": [
+      [
+       "Call 1-877-544-6424",
+       "18775446424"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://sacqd.com/get-help-now/"
+      ]
+     ]
+    },
+    {
+     "n": "211 Ontario",
+     "d": "Finds support for anyone, including men, and in any part of Ontario.",
+     "f": [
+      "Open 24 hours",
+      "Free",
+      "150+ languages"
+     ],
+     "call": [
+      [
+       "Call 211",
+       "211"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://211ontario.ca/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "street",
+   "i": "cone",
+   "t": "Something is broken on my street",
+   "h": "Street and County Problems",
+   "s": [
+    {
+     "n": "County Customer Service",
+     "d": "For potholes, snow, streetlights, garbage and more. They pass it to the right department.",
+     "f": [
+      "Mon to Fri 8:30 am – 5 pm",
+      "332 Picton Main St"
+     ],
+     "call": [
+      [
+       "Call 613-476-2148 ext. 1023",
+       "6134762148,1023"
+      ]
+     ],
+     "web": [
+      [
+       "Report online",
+       "https://www.thecounty.ca/government/customer-service/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Road emergency, after hours",
+     "d": "For a road that is not safe right now.",
+     "f": [
+      "When County offices are closed"
+     ],
+     "call": [
+      [
+       "Call 613-476-6505",
+       "6134766505"
+      ]
+     ],
+     "web": [
+      [
+       "County contacts",
+       "https://www.thecounty.ca/contact-us/"
+      ]
+     ]
+    },
+    {
+     "n": "Water or sewer emergency, after hours",
+     "d": "For a broken water main or a sewer backing up.",
+     "f": [
+      "When County offices are closed"
+     ],
+     "call": [
+      [
+       "Call 613-967-8777",
+       "6139678777"
+      ]
+     ],
+     "web": [
+      [
+       "County contacts",
+       "https://www.thecounty.ca/contact-us/"
+      ]
+     ]
+    },
+    {
+     "n": "Noise and property rules",
+     "d": "County By-law Enforcement.",
+     "f": [
+      "Call for today’s hours"
+     ],
+     "call": [
+      [
+       "Call 613-476-7666",
+       "6134767666"
+      ]
+     ],
+     "web": [
+      [
+       "Who to call",
+       "https://www.thecounty.ca/who-to-call/"
+      ]
+     ]
+    },
+    {
+     "n": "Police, not an emergency",
+     "d": "When you need police but no one is in danger.",
+     "f": [
+      "OPP, open 24 hours"
+     ],
+     "call": [
+      [
+       "Call 1-888-310-1122",
+       "18883101122"
+      ]
+     ],
+     "web": [
+      [
+       "Online report",
+       "https://opp.ca/reporting"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "id": "family",
+   "i": "fam",
+   "t": "Help for a parent or child",
+   "h": "Seniors and Children",
+   "s": [
+    {
+     "n": "Ontario Health atHome",
+     "d": "Nursing and personal care at home, and help finding long-term care.",
+     "f": [
+      "Phone answered every day"
+     ],
+     "call": [
+      [
+       "Call 1-833-515-1234",
+       "18335151234"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://ontariohealthathome.ca/"
+      ]
+     ],
+     "start": 1
+    },
+    {
+     "n": "Community Care for Seniors",
+     "d": "Meals on Wheels, rides, foot care and help around the house, for ages 60 and up.",
+     "f": [
+      "Mon to Fri 9 am – 4:30 pm",
+      "74A King St, Picton",
+      "Some services have a fee"
+     ],
+     "call": [
+      [
+       "Call 613-476-7493",
+       "6134767493"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://www.communitycareforseniors.org/"
+      ]
+     ]
+    },
+    {
+     "n": "Help paying for child care",
+     "d": "Social Services can lower your child care cost, based on your income.",
+     "f": [
+      "Mon to Fri 8:30 am – 4:30 pm"
+     ],
+     "call": [
+      [
+       "Call 1-866-354-0957",
+       "18663540957"
+      ]
+     ],
+     "web": [
+      [
+       "How it works",
+       "https://pelasschildrensservices.ca/"
+      ]
+     ]
+    },
+    {
+     "n": "EarlyON playgroups",
+     "d": "Free drop-in play and parent support for children up to age 6.",
+     "f": [
+      "Free",
+      "10 McFarland Court, Picton, and other places"
+     ],
+     "call": [
+      [
+       "Call 613-476-8142 ext. 27",
+       "6134768142,27"
+      ]
+     ],
+     "web": [
+      [
+       "Playgroup schedule",
+       "https://www.thehubcentre.ca/playgroups"
+      ]
+     ]
+    },
+    {
+     "n": "theROC Youth Services",
+     "d": "Help with school, counselling, meals and things to do for young people.",
+     "f": [
+      "299 Picton Main St"
+     ],
+     "call": [
+      [
+       "Call 613-476-1462",
+       "6134761462"
+      ]
+     ],
+     "web": [
+      [
+       "Website",
+       "https://theroc.ca/"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

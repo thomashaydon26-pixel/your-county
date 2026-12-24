@@ -1,0 +1,371 @@
+{
+ "checked": "2026-12-24",
+ "q": [
+  {
+   "id": "worry",
+   "q": "What worries people most?",
+   "a": "The cost of living, feeling alone, and getting health care.",
+   "p": "These are the three priorities proposed in November 2026 for the County’s next safety and well-being plan. Residents were asked what matters to them over the summer.",
+   "t": "",
+   "n": "We could not find a recent survey that shows how many people chose each one.",
+   "s": [
+    [
+     "Frequency News, November 2026",
+     "https://www.frequencynews.ca/news/a-new-community-safety-and-well-being-plan-coming-to-pec/"
+    ],
+    [
+     "InQuinte, November 2026",
+     "https://www.inquinte.ca/2026/11/pec-council-receives-update-on-community-safety-and-well-being-plan/"
+    ]
+   ],
+   "l": [
+    [
+     "Ways to be heard",
+     "#politics-involved"
+    ]
+   ]
+  },
+  {
+   "id": "crime",
+   "q": "Is crime going up?",
+   "a": "No. The County’s crime score fell in 2025 and is the lowest in 10 years.",
+   "p": "The score was 32.9 in 2025, down from 42.3 in 2016. Canada’s was 75.0. It counts crimes reported to police and gives serious ones more weight.",
+   "t": "years",
+   "rows": [
+    [
+     "2016",
+     42.3
+    ],
+    [
+     "2017",
+     40.9
+    ],
+    [
+     "2018",
+     42.4
+    ],
+    [
+     "2019",
+     35.6
+    ],
+    [
+     "2020",
+     35.1
+    ],
+    [
+     "2021",
+     39.6
+    ],
+    [
+     "2022",
+     35.9
+    ],
+    [
+     "2023",
+     38.3
+    ],
+    [
+     "2024",
+     35.3
+    ],
+    [
+     "2025",
+     32.9
+    ]
+   ],
+   "n": "Not every crime is reported. In a small place, a few serious crimes can move one year a lot.",
+   "s": [
+    [
+     "Statistics Canada, crime severity",
+     "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3510018801"
+    ]
+   ],
+   "l": [
+    [
+     "See recent police reports",
+     "#safety"
+    ]
+   ]
+  },
+  {
+   "id": "areas",
+   "q": "Which areas are getting safer?",
+   "a": "We could not find numbers that answer this fairly.",
+   "p": "The yearly crime score is for the whole County. The OPP writes about only a few cases a month, often with no exact place. A ranking made from those would be a guess, and could give a village a bad name it did not earn.",
+   "t": "",
+   "n": "What would help: yearly counts for each part of the County. You can ask your councillor to request them.",
+   "s": [],
+   "l": [
+    [
+     "See recent police reports",
+     "#safety"
+    ],
+    [
+     "Ways to be heard",
+     "#politics-involved"
+    ]
+   ]
+  },
+  {
+   "id": "tax",
+   "q": "How much are property taxes going up?",
+   "a": "The County part of the bill rose 3.56% in 2026.",
+   "p": "That adds $37.38 a year for each $100,000 of assessed value. A home assessed at $250,000 pays about $93 more.",
+   "t": "nums",
+   "rows": [
+    [
+     "3.56%",
+     "increase in 2026"
+    ],
+    [
+     "$37.38",
+     "more per $100,000 assessed"
+    ],
+    [
+     "$56.8M",
+     "raised from property taxes"
+    ]
+   ],
+   "n": "School taxes, water and sewer are extra. Talks on the 2027 budget start in January.",
+   "s": [],
+   "l": [
+    [
+     "Work out your own",
+     "#politics-budget"
+    ]
+   ]
+  },
+  {
+   "id": "rent",
+   "q": "How much has rent gone up?",
+   "a": "A two-bedroom averages $1,427 a month, up 59% since 2016.",
+   "p": "This is the average for apartments and row houses in the County, in buildings with three or more homes.",
+   "t": "years",
+   "unit": "$",
+   "rows": [
+    [
+     "2016",
+     895
+    ],
+    [
+     "2017",
+     888
+    ],
+    [
+     "2018",
+     900
+    ],
+    [
+     "2019",
+     1001
+    ],
+    [
+     "2020",
+     1020
+    ],
+    [
+     "2021",
+     981
+    ],
+    [
+     "2022",
+     1146
+    ],
+    [
+     "2023",
+     1130
+    ],
+    [
+     "2024",
+     1263
+    ],
+    [
+     "2025",
+     1405
+    ],
+    [
+     "2026",
+     1427
+    ]
+   ],
+   "n": "The average includes people who have rented for years, so a place you find today may cost more. Rented houses are not counted.",
+   "s": [
+    [
+     "Statistics Canada, average rents",
+     "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=3410013301"
+    ]
+   ]
+  },
+  {
+   "id": "homes",
+   "q": "Are more homes being built?",
+   "a": "More were approved in 2026, after a slow 2025.",
+   "p": "The County gave permits for 212 new homes from January to October 2026. In all of 2025 it was 96. More than half of the 2026 homes are in larger buildings approved in October.",
+   "t": "years",
+   "rows": [
+    [
+     "2016",
+     57
+    ],
+    [
+     "2017",
+     94
+    ],
+    [
+     "2018",
+     54
+    ],
+    [
+     "2019",
+     57
+    ],
+    [
+     "2020",
+     45
+    ],
+    [
+     "2021",
+     172
+    ],
+    [
+     "2022",
+     198
+    ],
+    [
+     "2023",
+     203
+    ],
+    [
+     "2024",
+     112
+    ],
+    [
+     "2025",
+     96
+    ],
+    [
+     "2026",
+     212
+    ]
+   ],
+   "part": 1,
+   "n": "These are homes approved, not finished. The 2026 bar is missing November and December.",
+   "s": [
+    [
+     "County growth study, 2026",
+     "https://www.thecounty.ca/wp-content/uploads/2026/01/Prince-Edward-County-2025-Growth-Study-Draft-Report.pdf"
+    ],
+    [
+     "Wellington Times, 2025 total",
+     "https://wellingtontimes.ca/shovels-down/"
+    ],
+    [
+     "Quinte News, October 2026",
+     "https://www.quintenews.com/2026/11/03/county-building-stats-for-october/"
+    ]
+   ],
+   "l": [
+    [
+     "What could get built",
+     "#politics-development"
+    ]
+   ]
+  },
+  {
+   "id": "homeless",
+   "q": "How many people are homeless?",
+   "a": "At least 39 people, by an early count in 2026.",
+   "p": "Local groups counted over two weeks in January and February. A report to council said the County has no emergency shelter, so many people stay with friends for a while.",
+   "t": "nums",
+   "rows": [
+    [
+     "39",
+     "counted in the County"
+    ],
+    [
+     "33",
+     "County people on the list for housing help"
+    ],
+    [
+     "139",
+     "with Lennox and Addington included"
+    ]
+   ],
+   "n": "Council was told the real number is probably three or four times higher.",
+   "s": [
+    [
+     "County Live, February 2026",
+     "https://www.countylive.ca/homelessness-and-housing-hampered-by-government-funding-constraints/"
+    ]
+   ],
+   "l": [
+    [
+     "Find a place to stay",
+     "#help-stay"
+    ]
+   ]
+  },
+  {
+   "id": "grow",
+   "q": "How fast is the County growing?",
+   "a": "It has grown by about 9% since 2016.",
+   "p": "About 27,500 people lived here in 2025, up from about 25,200 in 2016.",
+   "t": "years",
+   "rows": [
+    [
+     "2016",
+     25179
+    ],
+    [
+     "2017",
+     25242
+    ],
+    [
+     "2018",
+     25392
+    ],
+    [
+     "2019",
+     25611
+    ],
+    [
+     "2020",
+     25891
+    ],
+    [
+     "2021",
+     26570
+    ],
+    [
+     "2022",
+     26757
+    ],
+    [
+     "2023",
+     26823
+    ],
+    [
+     "2024",
+     27146
+    ],
+    [
+     "2025",
+     27544
+    ]
+   ],
+   "n": "These are estimates for July 1 each year. People with a second home here are not counted.",
+   "s": [
+    [
+     "Statistics Canada, population estimates",
+     "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=1710015501"
+    ]
+   ],
+   "l": [
+    [
+     "What could get built",
+     "#politics-development"
+    ]
+   ]
+  }
+ ]
+}

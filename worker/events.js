@@ -1,0 +1,138 @@
+// "Add an Event" for Your County: a resident fills in the form, confirms by email, and the owner decides. Nothing is listed until the owner approves it.
+// Contact details are kept privately so someone is answerable for each event. They are shown only if the person asks. No AI is used.
+// The form stays closed until all of these are set: RESEND_KEY and REVIEW_KEY (secrets), SITE_URL and MAIL_FROM (wrangler.toml).
+export const TOWNS = ['Picton', 'Wellington', 'Bloomfield', 'Ameliasburgh', 'Allisonville', 'Black River', 'Carrying Place', 'Cherry Valley', 'Consecon', 'Demorestville', 'Glenora', 'Hillier', 'Lake on the Mountain', 'Milford', 'Northport', 'Rednersville', 'Rossmore', 'South Bay', 'Waupoos', 'West Lake', 'Somewhere else in the County'];
+export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Other'];
+const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
+const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
+const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+const sha = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const rand = () => [...crypto.getRandomValues(new Uint8Array(20))].map(b => b.toString(16).padStart(2, '0')).join('');
+export const today = (plus = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Toronto' }).format(new Date(Date.now() + plus * 864e5));
+const nice = d => new Date(d + 'T12:00:00Z').toLocaleDateString('en-CA', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
+const hm = t => { const [h, m] = t.split(':').map(Number); return `${h % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''} ${h < 12 ? 'am' : 'pm'}`; };
+const whenText = w => w.map(([d, a, b]) => `${nice(d)}, ${hm(a)}${b ? ' to ' + hm(b) : ''}`).join('; ');
+
+// Checks what the form sent. Returns { ev, who } or { error } in words the person can act on.
+export function check(b, day = today()) {
+  if (!b || typeof b !== 'object') return { error: 'Something went wrong. Please try again.' };
+  if (b.website2) return { error: 'Something went wrong. Please try again.' };          // a hidden box that only robots fill in
+  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), when: [] };
+  const who = { name: clean(b.name, 60), email: clean(b.email, 120).toLowerCase(), phone: clean(b.phone, 30), show: { name: false, email: false, phone: false } };
+  if (ev.t.length < 4) return { error: 'Add the event name.' };
+  if (!Array.isArray(b.when) || !b.when.length || b.when.length > 10) return { error: 'Add the date and start time. You can add up to 10 dates.' };
+  for (const w of b.when) {
+    const [d, a, z] = Array.isArray(w) ? w : [];
+    if (!/^\d{4}-\d\d-\d\d$/.test(d || '') || isNaN(Date.parse(d)) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(a || '')) return { error: 'Add a date and a start time for each date.' };
+    if (d < day) return { error: 'That date has already passed.' };
+    if (d > today(183)) return { error: 'We list events up to six months ahead. Please add it closer to the date.' };
+    if (z && (!/^([01]\d|2[0-3]):[0-5]\d$/.test(z) || z <= a)) return { error: 'The end time must be after the start time. Leave it empty if you are not sure.' };
+    ev.when.push([d, a, z || null]);
+  }
+  ev.when.sort((x, y) => (x[0] + x[1]).localeCompare(y[0] + y[1]));
+  if (ev.place.length < 2 || ev.addr.length < 3) return { error: 'Add the name of the place and its street address.' };
+  if (!TOWNS.includes(ev.town)) return { error: 'Choose a town from the list.' };
+  if (!KINDS.includes(ev.cat)) return { error: 'Choose what kind of event it is.' };
+  if (!ev.cost) return { error: 'Say what it costs, or choose Free.' };
+  if (ev.d.length < 10) return { error: 'Add a sentence or two about the event.' };
+  if (ev.link && (!/^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(\/\S*)?$/i.test(ev.link) || /["'`\\]/.test(ev.link))) return { error: 'The link should start with https:// and be a full web address. You can also leave it empty.' };
+  if (ev.org.length < 2) return { error: 'Say who is organizing it.' };
+  if (who.name.replace(/[^a-z]/gi, '').length < 3 || /^(.)\1+$/i.test(who.name.replace(/\s/g, ''))) return { error: 'Add your full name.' };
+  if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(who.email)) return { error: 'Check your email address.' };
+  let p = who.phone.replace(/\D/g, ''); if (p.length === 11 && p[0] === '1') p = p.slice(1);
+  if (p.length !== 10 || /^[01]/.test(p) || /^(\d)\1+$/.test(p) || p.slice(3) === '5550100') return { error: 'Add a 10-digit phone number, with the area code.' };
+  who.phone = `${p.slice(0, 3)}-${p.slice(3, 6)}-${p.slice(6)}`;
+  if (b.public !== true) return { error: 'Tick the box to confirm the event is open to the public.' };
+  if (b.show && b.show.on === true) for (const k of ['name', 'email', 'phone']) who.show[k] = b.show[k] === true;
+  if (b.show && b.show.on === true && !Object.values(who.show).some(Boolean)) return { error: 'Tick which details to show, or choose Only Your County.' };
+  return { ev, who };
+}
+
+const norm = s => String(s).toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\b(the|st|street|ave|avenue|rd|road|dr|drive|blvd|e|w|n|s|east|west|north|south|unit|suite|picton|on|ontario)\b/g, ' ').replace(/\s+/g, ' ').trim();
+// What the owner should know before deciding. Fixed checks only.
+export async function judge(env, ev) {
+  const why = []; let known = false;
+  try {
+    const s = await (await fetch(env.SITE_EVENTS || env.SITE_URL + '/events.json', { signal: AbortSignal.timeout(8000) })).json();
+    const hit = Object.entries(s.venues).filter(([, v]) => norm(v[0]) === norm(ev.place) || v[1] && norm(v[1]) && norm(v[1]) === norm(ev.addr)).map(([k]) => k); known = hit.length > 0;
+    const W = norm(ev.t).split(' ').filter(w => w.length > 2), day = s.events.filter(e => e.when.some(w => ev.when.some(x => x[0] === w[0])));
+    const twin = day.find(e => W.length && W.filter(w => norm(e.t).split(' ').includes(w)).length >= Math.max(1, W.length * .6)), clash = day.find(e => hit.includes(e.v) && e.when.some(w => ev.when.some(x => x[0] === w[0] && x[1] === w[1])));
+    if (twin) why.push(`It may already be listed as “${clean(twin.t, 80)}”.`); else if (clash) why.push(`Something else is listed at that place and time: “${clean(clash.t, 80)}”.`);
+  } catch { why.push('The site’s list could not be read, so check for a duplicate.'); }
+  if (!known) why.push('The place is new to the site.');
+  if (!ev.link) why.push('No link was given.');
+  if (/\b(rally|protest|campaign|candidate|election|fundrais\w*|nomination|riding association|party meeting)\b/i.test(ev.t + ' ' + ev.d + ' ' + ev.org)) why.push('It may be political or a fundraiser.');
+  return { why };
+}
+
+async function mail(env, to, subject, lines) {
+  const html = '<div style="font:16px/1.5 system-ui,sans-serif;color:#12242c;max-width:560px">' + lines.map(l => Array.isArray(l) ? `<p><a href="${esc(l[1])}" style="display:inline-block;background:#b8381f;color:#fff;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:600">${esc(l[0])}</a></p><p style="font-size:14px;color:#54656d">Or copy this link: ${esc(l[1])}</p>` : `<p>${esc(l)}</p>`).join('') + '<p style="font-size:14px;color:#54656d">Your County is run by a local resident, not the municipality. This address does not read replies.</p></div>';
+  const text = lines.map(l => Array.isArray(l) ? `${l[0]}: ${l[1]}` : l).join('\n\n') + '\n\nYour County is run by a local resident, not the municipality. This address does not read replies.';
+  const r = await fetch(env.MAIL_URL || 'https://api.resend.com/emails', { method: 'POST', headers: { authorization: 'Bearer ' + env.RESEND_KEY, 'content-type': 'application/json' }, body: JSON.stringify({ from: env.MAIL_FROM, to: [to], subject, html, text }), signal: AbortSignal.timeout(15000) });
+  if (!r.ok) throw Error('mail ' + r.status);
+}
+const start = async (env, w) => { if (!env.GH_TOKEN || !env.REPO) return; try { await fetch(`https://api.github.com/repos/${env.REPO}/actions/workflows/${w}/dispatches`, { method: 'POST', headers: { authorization: 'Bearer ' + env.GH_TOKEN, accept: 'application/vnd.github+json', 'user-agent': 'your-county' }, body: '{"ref":"main"}', signal: AbortSignal.timeout(15000) }); } catch { } };
+const pageOf = (env, title, body) => new Response(`<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><body style="margin:0;font:18px/1.5 system-ui,sans-serif;color:#12242c;background:#f2f0ea"><div style="background:#0d5470;color:#fff;padding:18px 20px;font-weight:600">Your County</div><div style="max-width:560px;margin:auto;padding:28px 20px"><h1 style="font-size:28px;line-height:1.2;margin:0 0 12px">${esc(title)}</h1>${body}<p><a href="${env.SITE_URL}/#all-events" style="color:#0d5470">Back to Your County</a></p></div></body></html>`, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'referrer-policy': 'no-referrer', 'x-frame-options': 'DENY', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';form-action 'self';frame-ancestors 'none';base-uri 'none'" } });
+
+export const evInit = sql => sql.exec('CREATE TABLE IF NOT EXISTS sub(id TEXT PRIMARY KEY,t0 INTEGER,state TEXT,ev TEXT,who TEXT,tok TEXT,ip TEXT,rec TEXT,last TEXT,note TEXT)');
+// Old records are removed: unconfirmed after 2 days, refused after 30 days, everything else 30 days after the event's last date.
+export const evTidy = sql => { const now = Math.floor(Date.now() / 1000); sql.exec("DELETE FROM sub WHERE (state='new' AND t0<?) OR (state IN('no','gone') AND t0<?) OR last<?", now - 2 * 86400, now - 30 * 86400, today(-30)); };
+const open = env => !!(env.RESEND_KEY && /^https:\/\//.test(env.SITE_URL || '') && env.MAIL_FROM && (env.REVIEW_KEY || '').trim().length >= 10);
+const rows = (sql, q, ...a) => [...sql.exec(q, ...a)].map(r => ({ ...r, ev: JSON.parse(r.ev), who: JSON.parse(r.who), rec: r.rec ? JSON.parse(r.rec) : null }));
+const pub = r => ({ id: 'res-' + r.id.slice(0, 10), t: r.ev.t, d: r.ev.d, cat: r.ev.cat, cost: r.ev.cost, place: r.ev.place, addr: r.ev.addr, town: r.ev.town, when: r.ev.when, link: r.ev.link, org: r.ev.org, pc: Object.fromEntries(Object.entries(r.who.show).filter(x => x[1]).map(([k]) => [k, r.who[k]])) });
+export const evList = sql => ({ wait: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='wait' ORDER BY t0"), live: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='live' AND last>=? ORDER BY last", today()) });
+
+// Runs inside the small private database. `me` is that object.
+export async function evHandle(me, req, u) {
+  const { sql, env } = me, p = u.pathname, base = req.headers.get('x-base') || '', now = Math.floor(Date.now() / 1000);
+  if (p === '/ev/open') return J({ open: open(env), waiting: [...sql.exec("SELECT COUNT(*) n FROM sub WHERE state='wait'")][0].n });
+  if (p === '/ev/added') return J(rows(sql, "SELECT id,ev,who,rec FROM sub WHERE state='live' AND last>=? ORDER BY last", today()).map(pub));
+  if (p === '/ev/new') {
+    if (!open(env)) return J({ error: 'Adding events is not open yet.' }, 503);
+    let b; try { b = JSON.parse(await req.text()); } catch { return J({ error: 'Something went wrong. Please try again.' }, 400); }
+    const c = check(b); if (c.error) return J({ error: c.error }, 400);
+    const ip = (await sha((env.REVIEW_KEY) + (req.headers.get('x-from') || ''))).slice(0, 16);
+    const n = [...sql.exec('SELECT SUM(ip=?) a,SUM(json_extract(who,\'$.email\')=?) b,COUNT(*) c FROM sub WHERE t0>?', ip, c.who.email, now - 86400)][0];
+    if (n.a >= 5 || n.b >= 3 || n.c >= 200) return J({ error: 'That is the most events we can take from one person in a day. Please try again tomorrow.' }, 429);
+    const id = rand().slice(0, 24), k = rand();
+    try { await mail(env, c.who.email, `Confirm your event: ${c.ev.t}`, [`Hi ${c.who.name},`, `Thanks for adding “${c.ev.t}” to Your County. Please confirm your email address so we can review it.`, ['Confirm my event', `${base}/event/confirm?id=${id}&k=${k}`], 'The link works for two days. If you did not add this event, ignore this email and nothing will be listed.']); }
+    catch { return J({ error: 'We could not send the confirmation email. Check the address, or try again in a few minutes.' }, 502); }
+    sql.exec('INSERT INTO sub VALUES(?,?,?,?,?,?,?,?,?,?)', id, now, 'new', JSON.stringify(c.ev), JSON.stringify(c.who), await sha(k), ip, '', c.ev.when.at(-1)[0], '');
+    return J({ ok: 1 });
+  }
+  const find = async () => { const r = rows(sql, 'SELECT * FROM sub WHERE id=?', u.searchParams.get('id') || '')[0]; return r && r.tok === await sha(u.searchParams.get('k') || '') ? r : null; };
+  if (p === '/ev/confirm') {
+    const r = await find(); if (!r) return pageOf(env, 'That link did not work', '<p>It may be more than two days old. Please add your event again.</p>');
+    if (r.state !== 'new') return pageOf(env, 'Already confirmed', `<p>${r.state === 'live' ? 'Your event is listed.' : r.state === 'wait' ? 'Your event is waiting to be reviewed. We will email you.' : 'This event is not listed.'}</p>`);
+    const rec = await judge(env, r.ev);
+    sql.exec("UPDATE sub SET state='wait',rec=? WHERE id=?", JSON.stringify(rec), r.id); await start(env, 'health.yml');
+    return pageOf(env, 'Thanks. Your event is being reviewed', `<p>“${esc(r.ev.t)}” will be checked by a person before it is listed. We will email you either way, usually within a day or two.</p>`);
+  }
+  if (p === '/ev/remove') {
+    const r = await find(); if (!r || !['live', 'wait'].includes(r.state)) return pageOf(env, 'Nothing to remove', '<p>This event is not listed.</p>');
+    if (req.method !== 'POST') return pageOf(env, 'Remove this event?', `<p>“${esc(r.ev.t)}” will come off Your County.</p><form method="post"><button style="font:inherit;font-weight:600;background:#b8381f;color:#fff;border:0;border-radius:8px;padding:12px 18px;cursor:pointer">Remove my event</button></form>`);
+    sql.exec("UPDATE sub SET state='gone',t0=? WHERE id=?", now, r.id); await start(env, 'daily.yml'); return pageOf(env, 'Your event is removed', '<p>It will be gone from the Events page within a few minutes.</p>');
+  }
+  if (p === '/ev/act') {                                          // the owner's decision, from the dashboard
+    let b; try { b = JSON.parse(await req.text()); } catch { return J({}, 400); }
+    const r = rows(sql, 'SELECT * FROM sub WHERE id=?', String(b.id || ''))[0]; if (!r) return J({ error: 'Not found' }, 404);
+    if (b.do === 'approve' && r.state === 'wait') { sql.exec("UPDATE sub SET state='live' WHERE id=?", r.id); await done(sql, env, r, 'live', '', base); }
+    else if (b.do === 'refuse' && r.state === 'wait') { sql.exec("UPDATE sub SET state='no',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'no', clean(b.why, 200), base); }
+    else if (b.do === 'remove' && r.state === 'live') { sql.exec("UPDATE sub SET state='gone',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'gone', clean(b.why, 200), base); }
+    else return J({ error: 'Nothing to do' }, 409);
+    return J({ ok: 1 });
+  }
+  return J({}, 404);
+}
+// Tells the submitter what happened, and starts a site update when the list changed.
+async function done(sql, env, r, state, why, base) {
+  let m;
+  if (state === 'live') {
+    const k = rand(); sql.exec('UPDATE sub SET tok=? WHERE id=?', await sha(k), r.id);     // a fresh private link, so they can take it down themselves
+    m = [`Your event is on Your County: ${r.ev.t}`, [`Good news. “${r.ev.t}” is approved and will show on the Events page within a few minutes.`, ['See the Events page', env.SITE_URL + '/#all-events'], 'If plans change, you can take it down yourself. Keep this email.', ['Remove my event', `${base}/event/remove?id=${r.id}&k=${k}`], 'We keep your contact details until 30 days after the event, in case there is a problem.']];
+  } else if (state === 'no') m = [`About your event: ${r.ev.t}`, [`Thanks for sending “${r.ev.t}”. We are not able to list it.`, why ? 'The reason: ' + why : 'It did not fit the rules for events on the site.', 'You are welcome to add it again if something was wrong or missing.']];
+  else m = [`Your event was removed: ${r.ev.t}`, [`“${r.ev.t}” was taken off Your County.`, why ? 'The reason: ' + why : 'If this is a surprise, you are welcome to add it again.']];
+  try { await mail(env, r.who.email, m[0], m[1]); } catch { }
+  if (state !== 'no') await start(env, 'daily.yml');
+}
+

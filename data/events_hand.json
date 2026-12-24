@@ -1,0 +1,368 @@
+[
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. North York Rangers",
+  "when": [
+   [
+    "2027-01-03",
+    "19:00",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Stouffville Spirit",
+  "when": [
+   [
+    "2027-01-15",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Trenton Golden Hawks",
+  "when": [
+   [
+    "2027-01-22",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Pickering Panthers",
+  "when": [
+   [
+    "2027-01-29",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Niagara Falls Canucks",
+  "when": [
+   [
+    "2027-01-31",
+    "19:00",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. King Rebellion",
+  "when": [
+   [
+    "2027-02-05",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Georgetown Raiders",
+  "when": [
+   [
+    "2027-02-07",
+    "17:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Cobourg Cougars",
+  "when": [
+   [
+    "2027-02-12",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Collingwood Blues",
+  "when": [
+   [
+    "2027-02-21",
+    "19:00",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "dukes",
+  "t": "Wellington Dukes vs. Buffalo Jr. Sabres",
+  "when": [
+   [
+    "2027-02-26",
+    "19:30",
+    null
+   ]
+  ],
+  "place": "Lehigh Arena, Wellington and District Community Centre",
+  "addr": "",
+  "town": "Wellington",
+  "link": "https://www.wellingtondukes.com/stats/schedule/31",
+  "d": "Junior A hockey. Game times can change, so check the team’s schedule.",
+  "cost": "",
+  "cat": "Sports"
+ },
+ {
+  "src": "base31",
+  "t": "Uncorked: Wine, Simplified",
+  "when": [
+   [
+    "2027-01-28",
+    "17:30",
+    "19:30"
+   ]
+  ],
+  "place": "Base31, Moir House",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/uncorked",
+  "d": "For ages 19 and over: start with the basics of wine at a small, guided tasting.",
+  "cost": "$55",
+  "cat": "Food & drink"
+ },
+ {
+  "src": "base31",
+  "t": "Uncorked: Pairing for Pleasure",
+  "when": [
+   [
+    "2027-02-25",
+    "17:30",
+    "19:30"
+   ]
+  ],
+  "place": "Base31, Moir House",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/uncorked",
+  "d": "For ages 19 and over: how to match wine and food, with a guided tasting.",
+  "cost": "$55",
+  "cat": "Food & drink"
+ },
+ {
+  "src": "base31",
+  "t": "Uncorked: PEC vs. The World",
+  "when": [
+   [
+    "2027-03-25",
+    "17:30",
+    "19:30"
+   ]
+  ],
+  "place": "Base31, Discovery Centre",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/uncorked",
+  "d": "For ages 19 and over: taste how County wines compare with wines from other places.",
+  "cost": "$55",
+  "cat": "Food & drink"
+ },
+ {
+  "src": "base31",
+  "t": "Uncorked: Wine for Good",
+  "when": [
+   [
+    "2027-04-22",
+    "17:30",
+    "19:30"
+   ]
+  ],
+  "place": "Base31, Discovery Centre",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/uncorked",
+  "d": "For ages 19 and over: a tasting about organic and low-impact winemaking.",
+  "cost": "$55",
+  "cat": "Food & drink"
+ },
+ {
+  "src": "base31",
+  "t": "PA Day Camps for Kids",
+  "when": [
+   [
+    "2027-01-29",
+    "09:00",
+    "16:00"
+   ],
+   [
+    "2027-03-29",
+    "09:00",
+    "16:00"
+   ],
+   [
+    "2027-04-23",
+    "09:00",
+    "16:00"
+   ],
+   [
+    "2027-05-31",
+    "09:00",
+    "16:00"
+   ]
+  ],
+  "place": "Base31, Moir House",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/pa-day-camps",
+  "d": "A day of crafts, science and outdoor play for ages 4 to 12. Sign up ahead.",
+  "cost": "$55",
+  "cat": "Kids & family"
+ },
+ {
+  "src": "base31",
+  "t": "County Vintage Collective",
+  "when": [
+   [
+    "2026-12-27",
+    "10:00",
+    "17:00"
+   ],
+   [
+    "2026-12-28",
+    "10:00",
+    "17:00"
+   ],
+   [
+    "2026-12-29",
+    "10:00",
+    "17:00"
+   ],
+   [
+    "2026-12-30",
+    "10:00",
+    "17:00"
+   ],
+   [
+    "2026-12-31",
+    "10:00",
+    "17:00"
+   ]
+  ],
+  "place": "Base31, The Arts Collective",
+  "addr": "",
+  "town": "Picton",
+  "link": "https://www.base31.ca/district/events/county-vintage-collective",
+  "d": "Ten sellers of vintage finds and antiques. The last day is December 31.",
+  "cost": "Free",
+  "cat": "Seasonal & markets"
+ },
+ {
+  "src": "arts",
+  "t": "Abstract Painting in Acrylic and Watercolour, 6-Week Class",
+  "when": [
+   [
+    "2027-03-13",
+    "13:30",
+    "15:30"
+   ],
+   [
+    "2027-03-20",
+    "13:30",
+    "15:30"
+   ],
+   [
+    "2027-04-03",
+    "13:30",
+    "15:30"
+   ],
+   [
+    "2027-04-10",
+    "13:30",
+    "15:30"
+   ],
+   [
+    "2027-04-17",
+    "13:30",
+    "15:30"
+   ],
+   [
+    "2027-04-24",
+    "13:30",
+    "15:30"
+   ]
+  ],
+  "place": "Baxter Arts Centre",
+  "addr": "3 Stanley Street",
+  "town": "Bloomfield",
+  "link": "https://countyarts.ca/whats-on-events/abstract-painting-explorations-in-acrylic-and-watercolour/",
+  "d": "One price covers all six classes, for beginners and intermediate painters.",
+  "cost": "$275",
+  "cat": "Classes & talks"
+ }
+]

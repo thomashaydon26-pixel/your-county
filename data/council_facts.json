@@ -1,0 +1,108 @@
+{
+ "checked": "2026-12-24",
+ "source": "https://thecounty.ca/government/council/",
+ "term": "2026-2030, sworn in 2026-12-01",
+ "all": "council@pecounty.on.ca",
+ "council": [
+  [
+   "Ernie Margetson",
+   "Mayor",
+   "",
+   "emargetson@pecounty.on.ca"
+  ],
+  [
+   "Jane Lesslie",
+   "Ward 1",
+   "Picton",
+   "jlesslie@pecounty.on.ca"
+  ],
+  [
+   "Kate MacNaughton",
+   "Ward 1",
+   "Picton",
+   "kmacnaughton@pecounty.on.ca"
+  ],
+  [
+   "Mark Henry",
+   "Ward 2",
+   "Bloomfield/Hallowell",
+   "mhenry@pecounty.on.ca"
+  ],
+  [
+   "Kane Rutgers",
+   "Ward 2",
+   "Bloomfield/Hallowell",
+   "krutgers@pecounty.on.ca"
+  ],
+  [
+   "Corey Engelsdorfer",
+   "Ward 3",
+   "Wellington",
+   "cengelsdorfer@pecounty.on.ca"
+  ],
+  [
+   "Andreas Bolik",
+   "Ward 4",
+   "Ameliasburgh",
+   "abolik@pecounty.on.ca"
+  ],
+  [
+   "Sam Grosso",
+   "Ward 4",
+   "Ameliasburgh",
+   "sgrosso@pecounty.on.ca"
+  ],
+  [
+   "Dianne O'Brien",
+   "Ward 4",
+   "Ameliasburgh",
+   "dobrien@pecounty.on.ca"
+  ],
+  [
+   "Emily Jane Pickstock",
+   "Ward 5",
+   "Athol",
+   "epickstock@pecounty.on.ca"
+  ],
+  [
+   "Bill Roberts",
+   "Ward 6",
+   "Sophiasburgh",
+   "broberts@pecounty.on.ca"
+  ],
+  [
+   "Chris Braney",
+   "Ward 7",
+   "Hillier",
+   "cbraney@pecounty.on.ca"
+  ],
+  [
+   "Ken Morton",
+   "Ward 8",
+   "North Marysburgh",
+   "kmorton@pecounty.on.ca"
+  ],
+  [
+   "John Hirsch",
+   "Ward 9",
+   "South Marysburgh",
+   "jhirsch@pecounty.on.ca"
+  ]
+ ],
+ "budget2026": {
+  "source": "https://www.thecounty.ca/?p=66828",
+  "adopted": "2026-01-13",
+  "operating_m": 87.7,
+  "from_taxes_m": 56.8,
+  "capital_m": 22.6,
+  "rate_increase_pct": 3.56,
+  "per_100k_year": 37.38,
+  "roads_m": 14,
+  "water_operating_m": 12.7,
+  "water_capital_m": 6.5
+ },
+ "notes": [
+  "2027 budget talks begin in January 2027 (mayor, reported Nov 20 2026)",
+  "First regular meeting of the new council: 2026-12-15; special planning meeting 2026-12-09"
+ ]
+}

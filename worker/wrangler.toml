@@ -1,0 +1,28 @@
+name = "your-county-events"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Fill these in at launch. The form stays closed while any is empty.
+# Secrets, typed straight into Cloudflare and never into a file or a chat: RESEND_KEY, REVIEW_KEY (10 or more characters), GH_TOKEN (optional).
+[vars]
+SITE_URL = ""
+MAIL_FROM = ""
+REPO = ""
+
+[triggers]
+crons = ["20 8 * * *"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = false
+
+[[durable_objects.bindings]]
+name = "EVENTS"
+class_name = "Events"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Events"]
