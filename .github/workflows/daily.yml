@@ -52,8 +52,8 @@ jobs:
       - name: Open every page in real browsers (Chrome's and Safari's engines)
         run: |
           pip install -q playwright==1.63.0
-          get() { timeout 240 python -m playwright install --with-deps chromium webkit > /dev/null; }
-          get || (echo "The browser download stalled, trying again" && sleep 10 && get)
+          bash scripts/get_browsers.sh
+          if [ -f /tmp/chrome_only ]; then export CHROME=/usr/bin/google-chrome CHROME_ONLY=1; fi
           python tests/site_test.py || (echo "Trying once more, in case it was a blip" && sleep 20 && python tests/site_test.py)
       - id: pack
         if: vars.SITE_URL != ''

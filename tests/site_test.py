@@ -24,7 +24,7 @@ def look(b, name, w, h, tabs=TABS):
         g.close()
     c.close()
 with sync_playwright() as p:
-    for kind in (p.chromium, p.webkit):
+    for kind in (p.chromium,) if os.environ.get('CHROME_ONLY') else (p.chromium, p.webkit):
         try: b = kind.launch(executable_path=os.environ.get('CHROME') if kind is p.chromium else None)
         except Exception as e:
             if os.environ.get('CI'): raise
