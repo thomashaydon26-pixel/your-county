@@ -57,4 +57,7 @@ check('low water levels', [W_('QUINTE CONSERVATION DECLARES LEVEL 3 LOW WATER CO
 check('an ended creek notice is not shown', T.flood([(d, 'FLOOD WATCH', 'u')], lambda u: 'in effect until December 23, 2026', D_.date(2026, 12, 25)), None)
 import update_rentals as RN
 check('rentals: address and licence only, inside the County', RN.rows({'features': [{'attributes': {'LicenceID': 'ST-1', 'StreetAdd': '12 Main St ', 'Status': 'Active', 'Owner': 'x'}, 'geometry': {'x': -77.1, 'y': 44.0}}, {'attributes': {'LicenceID': 'ST-2', 'StreetAdd': '5 Far Rd'}, 'geometry': {'x': -79, 'y': 44}}, {'attributes': {'LicenceID': 'ST-3', 'StreetAdd': '9 Elm St', 'Status': 'Expired'}, 'geometry': {'x': -77.1, 'y': 44}}]}), [['ST-1', '12 Main St', 44.0, -77.1]])
+import post
+P_ = lambda new, at: post.verdict(new, dict(at=at) if at else {}, D_.datetime(2026, 12, 25, 10, 30, tzinfo=D_.timezone.utc))[0]
+check('a missed run is quiet, a long gap is not', [P_(dict(weather=1, news=[]), None), P_(dict(news=[1]), '2026-12-25T09:25:00Z'), P_(dict(news=[1]), '2026-12-25T05:00:00Z'), P_(dict(news=[1]), None)], [0, 3, 1, 1])
 print('All notices read correctly' if not bad else f'{bad} PROBLEMS'); sys.exit(bool(bad))
