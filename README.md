@@ -43,7 +43,7 @@ The health check opens a GitHub issue, which emails the owner, when most of thes
 3. Settings, Secrets and variables, Actions, Variables: add `SITE_URL`, such as `https://example.ca`. **Nothing goes online until this is set.**
    In the same place, on the Secrets tab, add `ONTARIO_511_KEY` with the key from your 511on.ca account. It turns on the ferry status and highway conditions. Never put it in a file.
 4. When the County has confirmed its permission in writing, add `COUNCIL_ON` with the value `yes`. Remove it to stop.
-5. Add an Event (`worker/`), once the web address works:
+5. Add an Event and the Contact Us form (`worker/`), once the web address works:
    1. Make a free Resend account and prove the web address there, so it can send the confirmation emails.
    2. Fill in `SITE_URL`, `MAIL_FROM` and `REPO` in `worker/wrangler.toml`, then run `npx wrangler deploy` in `worker/`.
    3. Type the secrets straight into Cloudflare, never into a file or a chat: `RESEND_KEY`, `REVIEW_KEY` (a password of 10 or more characters) and `GH_TOKEN` (lets an approval update the site right away).
