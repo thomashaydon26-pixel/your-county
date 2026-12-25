@@ -12,7 +12,7 @@ A report is read once. What was read stays in data/police_kept.json, so a correc
 """
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
-import datetime as D, hashlib, html, json, re, sys, time, urllib.error, urllib.parse, urllib.request
+import datetime as D, hashlib, html, http.client, json, re, sys, time, urllib.error, urllib.parse, urllib.request
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -43,7 +43,8 @@ ROAD = r'(?:Highway (?:62|49|33)|County Road \d+|Loyalist Parkway)'
 def get(url):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': AGENT}), timeout=60) as x: return x.read().decode('utf-8')
-    except (urllib.error.URLError, TimeoutError) as e: print(f'  no answer from {urllib.parse.urlsplit(url).netloc} ({e})'); return ''
+    except (OSError, http.client.HTTPException, ValueError) as e:     # one site having a bad day never stops the others
+        print(f'  no answer from {urllib.parse.urlsplit(url).netloc} ({e})'); return ''
 
 plain = lambda s: ' '.join(html.unescape(re.sub(r'<[^>]+>', ' ', re.sub(r'(?s)<(script|style|figcaption).*?</\1>|/\*.*?\*/', ' ', s))).split())
 paras = lambda s: [p for p in map(plain, re.findall(r'(?s)<(?:p|li)\b[^>]*>(.*?)</(?:p|li)>', s)) if p]

@@ -5,7 +5,7 @@
 rm -f /tmp/chrome_only
 printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\nAcquire::https::Timeout "20";\nDPkg::Lock::Timeout "60";\n' | sudo tee /etc/apt/apt.conf.d/99patient > /dev/null
 for n in 1 2 3; do
-  if timeout -k 10 ${WAIT:-240} python -m playwright install --with-deps chromium webkit > /dev/null; then exit 0; fi
+  if timeout -k 10 ${WAIT:-150} python -m playwright install --with-deps chromium webkit > /dev/null; then exit 0; fi
   echo "The browser download stalled (try $n of 3)"
   sudo pkill -x apt-get; sleep 5; sudo pkill -9 -x apt-get; sudo dpkg --configure -a > /dev/null; sleep 5
 done

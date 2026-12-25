@@ -28,9 +28,11 @@ jobs:
       - name: Get the last good copy of everything
         run: |
           mkdir -p /tmp/keep
-          if git fetch -q --depth=1 origin data; then git archive FETCH_HEAD | tar -x -C /tmp/keep; fi
-          if git fetch -q --depth=1 origin today; then git show FETCH_HEAD:today.json > public/today.json; fi
-          sudo apt-get install -y -qq poppler-utils > /dev/null
+          c=0; bash scripts/fetch.sh data || c=$?
+          if [ $c = 0 ]; then git archive FETCH_HEAD | tar -x -C /tmp/keep
+          elif [ $c != 2 ]; then echo "GitHub did not hand over the saved copies, so nothing was changed"; exit 1; fi      # 2: there are none yet
+          if bash scripts/fetch.sh today; then git show FETCH_HEAD:today.json > public/today.json; fi
+          sudo timeout 90 apt-get install -y -qq poppler-utils > /dev/null || (sudo timeout 60 apt-get update -qq; sudo timeout 90 apt-get install -y -qq poppler-utils > /dev/null) || echo "::warning::The PDF reader could not be installed, so new council papers wait for the next run"
       - name: Update what is due. A source that fails keeps its last good copy
         env:
           COUNCIL_ON: ${{ vars.COUNCIL_ON }}
@@ -42,11 +44,16 @@ jobs:
         run: |
           # one copy with no history, so contact details from an old event do not stay behind
           rm -rf /tmp/data && mkdir /tmp/data && cp /tmp/keep/*.json /tmp/data/ && cd /tmp/data && git init -q -b data && git add -A
-          git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && git push -qf "$REPO" data
+          git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && bash "$GITHUB_WORKSPACE/scripts/try.sh" git push -qf "$REPO" data
       - name: Make the site, with a page for each tab
         run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL }}"
       - name: Check that water and burning notices are read correctly
         run: python tests/notices_test.py
+      - name: Check that broken sources never break the site
+        run: python tests/broken_test.py /tmp/keep
+      - name: Test the event form, visit counter and weekly email
+        if: github.event_name == 'push'
+        run: python tests/worker_test.py
       - name: Check the whole site before it goes online
         run: python scripts/check_site.py
       - name: Open every page in real browsers (Chrome's and Safari's engines)

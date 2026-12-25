@@ -20,9 +20,11 @@ note = lambda out: out.split('NOTE: ')[-1].splitlines()[0] if 'NOTE: ' in out el
 def remembered(name, fn):
     """Give a reader what it remembered last time, and keep what it learned only if it worked."""
     k = KEEP / name; home = DATA / name; was = home.read_bytes()
-    if k.exists(): shutil.copy(k, home)
+    try: load(k); shutil.copy(k, home); was = k.read_bytes()
+    except FileNotFoundError: pass
+    except ValueError: print('PROBLEM: the kept copy of', name, 'is damaged. Starting from the one in the project')
     try: r = fn(); shutil.copy(home, k); return r
-    except BaseException: home.write_bytes(k.read_bytes() if k.exists() else was); raise
+    except BaseException: home.write_bytes(was); raise
 def police():
     remembered('police_kept.json', lambda: run(PY, 'scripts/update_police.py')); d = load(PUB / 'police.json'); assert len(d['items']) >= 10, f'only {len(d["items"])} reports'
     late = -days_to(max(x['e'] for x in d['items'])); return f'The newest police report is {late} days old' if late > 14 else ''
@@ -54,11 +56,17 @@ def by_hand():
     if TODAY.month in (4, 5) and max(x.get('c', '') for x in m['farm']) < TODAY.isoformat(): out['Farmers’ markets'] = 'Add this year’s dates to scripts/make_more.py'
     if days_to(max(g['svc'])) < -7: out['Holiday hours'] = 'Add the next County holidays to days.json'
     return out
+def safely(f):
+    try: return f()
+    except Exception as x: print('PROBLEM: the list of things to do by hand', x); return {'Things kept by hand': f'The reminders could not be worked out ({type(x).__name__}: {str(x)[:80]})'}
 if __name__ == '__main__':
-    st = load(KEEP / 'status.json') if (KEEP / 'status.json').exists() else {'jobs': {}}
+    try: st = load(KEEP / 'status.json'); st['jobs']
+    except Exception: st = {'jobs': {}}
     for f, name, fn, limit in JOBS:
         k = f or 'council'; o = st['jobs'].get(k, {}); good = KEEP / f if f else None
-        if f and good.exists(): shutil.copy(good, PUB / f)
+        if f and good.exists():
+            try: load(good); shutil.copy(good, PUB / f)
+            except ValueError: print('PROBLEM: the kept copy of', f, 'is damaged. Starting from the one in the project')
         if not ALL and o.get('good') and not o.get('error') and NOW - D.datetime.fromisoformat(o['good'].replace('Z', '+00:00')) < D.timedelta(hours=3): print('==', name, 'is fresh'); continue
         print('==', name); before = (PUB / f).read_bytes() if f and (PUB / f).exists() else None
         try:
@@ -69,5 +77,5 @@ if __name__ == '__main__':
             print('PROBLEM:', name, x)
             if before is not None: (PUB / f).write_bytes(before)
             st['jobs'][k] = {'good': '', **o, 'name': name, 'tried': iso(NOW), 'error': str(x)[:200], 'limit': limit}
-    st['at'] = iso(NOW); st['hand'] = by_hand(); (KEEP / 'status.json').write_text(json.dumps(st, ensure_ascii=False, indent=1))
+    st['at'] = iso(NOW); st['hand'] = safely(by_hand); (KEEP / 'status.json').write_text(json.dumps(st, ensure_ascii=False, indent=1))
     print(json.dumps({v['name']: v.get('error') or 'ok' for v in st['jobs'].values()}, ensure_ascii=False)); [print('BY HAND:', a, '-', b) for a, b in st['hand'].items()]

@@ -44,7 +44,9 @@ ROAD = re.compile(r"\b((?:County Road|Highway) \d+|Loyalist Parkway|(?:[A-Z][\w'
 NOTICES = 'https://www.thecounty.ca/wp-json/wp/v2/county_news_notices?_fields=date,link,title,content&per_page='
 _latest = []
 def latest():
-    if not _latest: _latest.extend(json.loads(get(NOTICES + '40')))
+    if not _latest:
+        J = json.loads(get(NOTICES + '40')); assert isinstance(J, list) and len(J) >= 10, 'the County sent almost no notices'      # an empty answer is never read as "nothing is wrong"
+        _latest.extend(J)
     return _latest
 
 # The places with their own drinking water system. The first match wins, so the longer name comes first.
@@ -216,22 +218,26 @@ def bus():
 SKIP = re.compile(r"\b(charg\w+|arrest\w*|polic\w*|opp|rcmp|murder\w*|homicid\w*|manslaughter|assault\w*|death\w*|dead|deadly|fatal\w*|die[sd]?|dying|kill\w*|obituar\w*|funeral\w*|court\w*|guilty|sentenc\w*|trial|inmate|prison\w*|jail\w*|missing|stab\w*|shot|shooting\w*|gun\w*|weapon\w*|drug\w*|fentanyl|overdos\w*|traffick\w*|sex\w*|abuse\w*|violen\w*|impaired|suspect\w*|robber\w*|theft\w*|stolen|thie\w+|fraud\w*|crash\w*|collision\w*|accident\w*|victim\w*|injur\w*|tragic\w*|tragedy|mourn\w*|contraband|tribute\w*|outbreak\w*)\b", re.I)
 HERE = re.compile(r'Prince Edward County|\bPicton\b|\bBloomfield\b|\bConsecon\b|Ameliasburgh|Sandbanks|\bPEC\b|\bthe County\b|Wellington (?:Dukes|on the Lake|Main)|Base31|Cherry Valley|Rossmore|Demorestville')
 FEEDS = (('https://www.countylive.ca/feed/', 'County Live', True), ('https://www.quintenews.com/feed/', 'Quinte News', False), ('https://www.inquinte.ca/feed/', 'InQuinte', False), ('https://quinteist.com/feed/', 'The Quinteist', False))
+MISS = []       # newsrooms that did not answer this time
 def news():
-    out, seen = [], set()
+    out, seen = [], set(); MISS.clear()
     for u, o, local in FEEDS:
-        try: I = list(X.fromstring(get(u).strip()).iter('item'))
-        except Exception as e: print('  news feed skipped:', o, type(e).__name__); continue
+        try:
+            I = list(X.fromstring(get(u).strip()).iter('item')); assert I, 'no stories'
+        except Exception as e: print('  news feed skipped:', o, type(e).__name__); MISS.append(o); continue
         for i in I:
             t, s, c = txt(i.findtext('title')), txt(i.findtext('description')), [k.text or '' for k in i.findall('category')]; at = parsedate_to_datetime(i.findtext('pubDate')); k = re.sub(r'\W', '', t.lower())[:40]
             if {'COMING EVENTS', 'Shop Local', 'Local Services', 'Opinion', 'Sponsored'} & set(c) or t.upper().startswith(('LOOKING BACK', 'HELP WANTED')) or at < NOW - D.timedelta(days=4): continue
             if not (local or HERE.search(t + ' ' + s) or 'Prince Edward County' in c) or 'Prince Edward Island' in t or SKIP.search(t + ' ' + s[:300]) or k in seen: continue
             if not k: continue      # a story posted with no headline
             seen.add(k); out.append(dict(t=t[:160], u=i.findtext('link').strip().split('?')[0], o=o, at=Z(at)))
+    if len(MISS) == len(FEEDS): raise OSError('no newsroom answered')
     return sorted(out, key=lambda x: x['at'], reverse=True)[:5]
 if __name__ == '__main__':
     r = {'at': Z(NOW)}
     for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('water', water), ('burn', burn), ('ferry', ferry), ('hwy', hwy), ('bus', bus), ('news', news), ('qc', creeks)):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
+    r['news_miss'] = MISS
     Path(sys.argv[1]).write_text(json.dumps(r, ensure_ascii=False, separators=(',', ':')))
-    print({k: (len(v['list']) if isinstance(v, dict) and 'list' in v else len(v) if k == 'news' and v else bool(v)) for k, v in r.items()})
+    print({k: v if k == 'news_miss' else (len(v['list']) if isinstance(v, dict) and 'list' in v else len(v) if k == 'news' and v else bool(v)) for k, v in r.items()})

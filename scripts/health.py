@@ -5,6 +5,7 @@ SITE = os.environ.get('SITE_URL', '').rstrip('/'); FORM = os.environ.get('WORKER
 def get(u):
     with urllib.request.urlopen(urllib.request.Request(f'{u}?t={int(time.time())}', headers={'User-Agent': 'YourCounty-health/1.0', 'Cache-Control': 'no-cache'}), timeout=30) as r: return r.read().decode()
 hours = lambda s: (NOW() - D.datetime.fromisoformat(s.replace('Z', '+00:00'))).total_seconds() / 3600
+PARTS = dict(weather='weather', wx='weather warnings', roads='road notices', water='water notices', burn='burning rules', ferry='the ferry', hwy='highways', bus='school buses', news='news', qc='creeks and wells')
 def look(get=get, site=SITE, form=FORM):
     bad, todo = {}, {}
     def test(k, f):
@@ -20,6 +21,13 @@ def look(get=get, site=SITE, form=FORM):
             elif j.get('note') and 'Last good copy' not in j['note']: todo[j['name']] = j['note']
         todo.update(d.get('hand', {})); return f'The daily update last ran {hours(d["at"]):.0f} hours ago' if hours(d['at']) > 30 else ''
     test('Daily update', status); test('Weather, roads and news', lambda: '' if (h := hours(json.loads(get(RAW + 'today/today.json'))['at'])) < 4 else f'Last updated {h:.1f} hours ago')
+    def parts():
+        d = json.loads(get(RAW + 'today/today.json')); old = []
+        for k, n in PARTS.items():
+            v = d.get(k); t = v and (v.get('at') or v.get('lastUpdated')) if k != 'news' else v is not None and d['at']
+            if not t or hours(t) > 12: old.append(n)
+        return 'Could not be read for 12 hours or more: ' + ', '.join(old) + '. The page tells people to check the source' if old else ''
+    test('Parts of Today', parts)
     def review():
         d = json.loads(get(form + '/event/open')); n = d['waiting']
         if n: todo['Events to review'] = f"{n} event{'s are' if n > 1 else ' is'} waiting for you at {form}/review"
