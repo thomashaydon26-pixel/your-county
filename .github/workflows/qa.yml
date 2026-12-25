@@ -1,0 +1,33 @@
+name: Full visitor check
+# What real visitors do on every page, in Chrome's and Safari's engines. Runs when the project changes, or by hand. Nothing real is contacted.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: {part: ['A', 'B', 'T C E M', 'P F H N', 'K']}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.13'}
+      - name: Use today's information
+        run: |
+          mkdir -p /tmp/keep
+          if bash scripts/fetch.sh data; then git archive FETCH_HEAD | tar -x -C /tmp/keep; fi
+          for f in events police bus notices rentals council_new; do if [ -f /tmp/keep/$f.json ]; then cp /tmp/keep/$f.json public/; fi; done
+          if bash scripts/fetch.sh today; then git show FETCH_HEAD:today.json > public/today.json; fi
+          python scripts/make_pages.py https://yourcounty.test https://yourcounty.test/today.json ""
+      - name: Be a visitor
+        run: |
+          pip install -q playwright==1.63.0
+          bash scripts/get_browsers.sh
+          if [ -f /tmp/chrome_only ]; then export CHROME_ONLY=1; fi
+          mkdir -p /tmp/axe && (cd /tmp/axe && npm i --silent axe-core@4 > /dev/null)
+          python tests/qa_test.py ${{ matrix.part }}
