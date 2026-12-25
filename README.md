@@ -23,6 +23,7 @@ The health check opens a GitHub issue, which emails the owner, when most of thes
 - **Garbage days, holiday hours, council facts, budget, crime score:** the matching file in `data/` or `public/`
 - **Road and building projects on My Street:** the list in `scripts/make_work.py`
 - **Big Questions:** `public/ask.json`
+- **Burning rules in the Burning box:** the words are in `scripts/make_county.py`. Check the permit price each December. Bans update by themselves
 - **Community Support:** `public/help.json`. Re-check every number and hour at least every three months, then change `checked`
 - **Events from residents:** approve or refuse them at `/review` on the form's address. You are emailed when one is waiting
 - **Visitor numbers:** `/stats` on the same address, with the same password

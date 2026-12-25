@@ -1,0 +1,37 @@
+"""Checks how water and burning notices are read, with made-up and past notices.   python3 tests/notices_test.py"""
+import datetime as D, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / 'scripts'))
+import update_today as T
+bad = 0
+def check(n, got, want):
+    global bad; ok = got == want; bad += not ok; print('  ok   ' if ok else '  FAIL ', n, '' if ok else f'-> {got}')
+N = lambda d, t, c='': dict(date=d + 'T09:00:00', link='https://www.thecounty.ca/' + str(abs(hash(d + t))), title=dict(rendered=t), content=dict(rendered=c)); day = D.date.fromisoformat
+W = lambda J, d: [(x['w'], x['k'], x['d']) for x in T.boil(J, day(d))]
+A = N('2027-01-04', 'Boil water advisory for Consecon/Carrying Place Drinking Water System'); B = N('2027-01-05', 'Boil water advisory remains in effect for Consecon/Carrying Place Drinking Water System'); C = N('2027-01-07', 'Boil water advisory lifted for all users in Consecon/Carrying Place Drinking Water System')
+CC = 'Consecon and Carrying Place'
+check('a boil-water notice shows', W([A], '2027-01-04'), [(CC, 'boil', '2027-01-04')])
+check('an update keeps the first date', W([B, A], '2027-01-06'), [(CC, 'boil', '2027-01-04')])
+check('it goes away when lifted', W([C, B, A], '2027-01-07'), [])
+check('lifting one place leaves another up', W([A, N('2027-01-05', 'Boil water advisory for Wellington'), C], '2027-01-08'), [('Wellington', 'boil', '2027-01-05')])
+check('Wellington on the Lake is not Wellington', W([N('2027-01-05', 'Boil water advisory in Wellington on the Lake')], '2027-01-05')[0][0], 'Wellington on the Lake')
+check('partly lifted stays up', len(W([A, N('2027-01-06', 'Boil water advisory partially lifted in Consecon')], '2027-01-06')), 1)
+check('a place it does not know still shows', W([N('2027-01-05', 'Boil water advisory in effect')], '2027-01-06'), [('', 'boil', '2027-01-05')])
+check('“do not drink” shows as its own kind', W([N('2027-01-05', 'Do not drink water notice for Picton')], '2027-01-06')[0][1], 'drink')
+check('beach notices are left out', W([N('2027-01-05', 'Water quality advisory at Wellington beach')], '2027-01-06'), [])
+K = lambda t, posted, d, c='': [(x['k'], x['w'], x['a'], x['b']) for x in T.works([N(posted, t, c)], day(d))]
+check('a repair', K('Emergency water service repairs on Church Street (Picton) December 16', '2026-12-15', '2026-12-16'), [('Emergency repair', 'Church Street, Picton', '2026-12-16', '2026-12-16')])
+check('gone the day after', K('Emergency water service repairs on Church Street (Picton) December 16', '2026-12-15', '2026-12-17'), [])
+check('no town in brackets', K('Watermain repairs on Bloomfield Main Street December 3', '2026-12-02', '2026-12-03'), [('Water work', 'Bloomfield Main Street', '2026-12-03', '2026-12-03')])
+check('flushing over a week', K('Watermain flushing and hydrant maintenance program (Picton) October 5 – 9', '2026-10-02', '2026-10-07'), [('Flushing', 'Picton', '2026-10-05', '2026-10-09')])
+check('flushing over a month end', K('Watermain flushing & hydrant maintenance in Picton continues April 27 – May 1', '2026-04-24', '2026-04-30'), [('Flushing', 'Picton', '2026-04-27', '2026-05-01')])
+check('flushing with the end date in the text', K('Watermain flushing and hydrant maintenance program to begin in Wellington August 31', '2026-08-28', '2026-09-08', 'August 31 – September 11, 2026 : all addresses'), [('Flushing', 'Wellington', '2026-08-31', '2026-09-11')])
+check('project updates are left out', K('Update on Wellington trunk watermain and sanitary sewer project', '2026-11-10', '2026-11-10'), [])
+P = lambda s: f'<div id="RiskLevelGauge" style="x"></div>\n<h4 style="y">{s}</h4>'; Q = lambda s, J=(), d='2027-04-03': T.burning(P(s), J, day(d))
+check('fires allowed', Q('All fires are permitted at this time.'), 'ok')
+check('partial ban', Q('Partial burn ban. Small campfires only.'), 'partial')
+check('full ban', [Q('No fires are permitted at this time.'), Q('Fires are not permitted at this time.'), Q('Full burn ban in effect.')], ['no'] * 3)
+check('words it does not know are never read as fine', [Q('All fires are permitted except brush piles.'), Q('Extreme'), Q(''), T.burning('<html></html>', [], day('2027-04-03'))], [''] * 4)
+check('a fresh ban notice beats an old page', Q('All fires are permitted at this time.', [N('2027-04-02', 'Full burn ban in effect April 2')]), '')
+check('a lifted notice does not', Q('All fires are permitted at this time.', [N('2027-04-02', 'Full burn ban in effect April 2'), N('2027-04-03', 'NOTICE: Partial burn ban lifted')]), 'ok')
+print('All notices read correctly' if not bad else f'{bad} PROBLEMS'); sys.exit(bool(bad))

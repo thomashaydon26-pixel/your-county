@@ -45,6 +45,8 @@ jobs:
           git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && git push -qf "$REPO" data
       - name: Make the site, with a page for each tab
         run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL }}"
+      - name: Check that water and burning notices are read correctly
+        run: python tests/notices_test.py
       - name: Check the whole site before it goes online
         run: python scripts/check_site.py
       - name: Open every page in real browsers (Chrome's and Safari's engines)
