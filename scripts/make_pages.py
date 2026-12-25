@@ -55,3 +55,8 @@ def small(title, head, body, extra=''):
 NAV = dict(home='My Street', buses='Transit', events='Events', politics='Politics', safety='Safety', help='Community Support', contact='Contact Us', beaches='Beaches', farms='Farm Stands and Markets', new='New to the County')
 (P / '404.html').write_text(small('Page Not Found', 'We could not find that page', '<p>The link may be old, or the address may have a typo. Try one of these.</p><ul>' + ''.join(f'<li><a href="{pages[k][0]}">{n}</a></li>' for k, n in NAV.items()) + '</ul>', '<meta name="robots" content="noindex">'))
 print('Made', ', '.join(v[0] for v in pages.values()), 'and the site map in site/')
+
+# a visitor on the plain http address is moved to the secure one straight away, on every page
+HOP = "<script>if(location.protocol==='http:'&&location.hostname.replace(/^www\\./,'')==='" + SITE[8:] + "')location.replace('https:'+location.href.slice(5))</script>"
+for f in P.rglob('*.html'):
+    s = f.read_text(); assert s.count('<meta charset="utf-8">') == 1, f; f.write_text(s.replace('<meta charset="utf-8">', '<meta charset="utf-8">' + HOP))

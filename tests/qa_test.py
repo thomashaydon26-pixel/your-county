@@ -60,6 +60,21 @@ def A(ch, wk):
         if BAD.search(t) or len(t) < 150 or g.errors or not re.search(r'Council|council', t): bad.append((st, t[:160], g.errors[-1:]))
         g.evaluate("document.getElementById('hc').click()")
     ck('A8', f'An address on every one of the {len(AD["a"])} streets gives a full, sensible answer', not bad and n > 500, (len(bad), bad[:6])); g.context.close()
+    bad = []; n = 0; LIST = {}
+    for st, v in AD['a'].items():
+        LIST[st] = [sum(v[0:i + 1:4]) for i in range(0, len(v), 4)]; n += len(v) // 4
+        for i in range(3, len(v), 4):
+            c = AD['c'][v[i]]
+            if not (0 <= c[0] <= 3 and 1 <= c[2] <= 9): bad.append((st, c))
+    ck('A9', f'Every one of the {n:,} addresses has a ward and a garbage day', n > 12000 and not bad and 'Check the Map' not in (O / 'index.html').read_text(), bad[:5]); bad = []; g = go(ch)
+    for st, K in LIST.items():        # a number nobody has, on every street
+        k = next(q for q in range(K[len(K) // 2], K[-1] + 400) if q not in K)
+        g.evaluate("st=>{const i=document.getElementById('ha');document.getElementById('hf').hidden=false;i.value=st;i.dispatchEvent(new Event('input',{bubbles:true}));[...document.querySelectorAll('#hd button')].find(b=>b.innerText===st)?.click()}", f'{k} {st}'); g.wait_for_timeout(15); t = g.evaluate("['h','hs','hg'].map(i=>document.getElementById(i).innerText).join(' ## ')")
+        if not t.startswith(f'{k} {st}') or not re.search(r'Ward [1-9], [A-Z]', t) or not re.search(r'garbage day', t, re.I) or BAD.search(t): bad.append((k, st, t[:120]))
+        g.evaluate("document.getElementById('hc').click()")
+    ck('A10', f'A made-up house number on every one of the {len(LIST)} streets still gets a ward and a garbage day', not bad and not g.errors, (len(bad), bad[:6], g.errors[:2])); g.context.close()
+    g = go(ch); s0, n0 = next((s, n) for s, v in AD['a'].items() if s == 'County Road 8' for n in [next(k for k in range(400, 900) if k not in {sum(v[0:i + 1:4]) for i in range(0, len(v), 4)})]); h = addr(g, f'{n0} {s0}'); t = g.inner_text('#hg') + g.inner_text('#hs'); ck('A11', 'A house number that is not on the list still gets its ward and garbage day, and says how', h == f'{n0} {s0}' and 'Ward' in t and 'houses beside' in t, (h, t[:300])); g.context.close()
+    g = go(ch, wait=700); g.context.grant_permissions(['geolocation']) if ch != 'webkit' else None; g.context.set_geolocation({'latitude': 44.008, 'longitude': -77.139}); addr(g, '24 Nowhere Lane'); b = g.locator('#hd button'); t1 = b.first.inner_text() if b.count() else ''; b.count() and b.first.click(); g.wait_for_timeout(900); t2 = g.inner_text('#hm'); k = b.count(); k and b.first.click(); g.wait_for_timeout(500); ck('A12', 'A street that is not on the list offers the visitor’s location, and that finds the ward', t1 == 'Use my location' and k == 3 and 'Ward' in g.inner_text('#hs'), (t1, t2, k)); g.context.close()
 
 def B(ch, wk):
     print('B. Dates, garbage day and the clock'); AD = J('addr.json'); shift = J('near.json')['season']['shift']; bad = []; streets = {}

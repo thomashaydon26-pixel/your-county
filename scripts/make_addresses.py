@@ -4,7 +4,7 @@
   wards         County of Prince Edward Open Data, Current Voting Ward Boundaries (Open Government Licence)
   garbage day   the County's Curbside Collection Map (July 2025, the one its garbage page links to), read by colour
   roads, water  Ontario Road Network and Ontario Hydro Network (Open Government Licence - Ontario)
-Usage: make_addresses.py RAW_FOLDER MAP.png FIT.json
+Usage: make_addresses.py RAW_FOLDER MAP.png FIT.json [MAP_300DPI.png INSETS.json]   (the map's close-ups of Bloomfield and Picton)
 """
 import collections as C, csv, json, math, re, sys
 from pathlib import Path
@@ -31,6 +31,23 @@ def zone(X, Y, margin):
     d = D[:, y, x]; o = np.argsort(d); a, b = o[0], o[1]
     return (int(a) if d[a] < 400 and d[b] - d[a] > margin else -1), float(d[b])
 
+# the map's own close-ups, about six times sharper
+CLOSE = []
+if len(sys.argv) > 5:
+    big = cv2.imread(sys.argv[4])
+    for n, o in json.loads(Path(sys.argv[5]).read_text()).items():
+        x0, y0, x1, y1 = o['box']; g = big[y0:y1, x0:x1]; hh, ss, vv = cv2.split(cv2.cvtColor(g, cv2.COLOR_BGR2HSV)); good = (ss > 14) & (ss < 85) & (vv > 200)
+        CLOSE.append((n, o, np.stack([cv2.distanceTransform((cv2.morphologyEx((good & (hh >= a) & (hh < b)).astype(np.uint8), cv2.MORPH_OPEN, np.ones((9, 9), np.uint8)) == 0).astype(np.uint8), cv2.DIST_L2, 5).astype(np.float64) for a, b in ((86, 104), (160, 181), (116, 138), (15, 35))]) * o['S']))
+def close(X, Y, margin):
+    for n, o, d in CLOSE:
+        x, y = int(round((X - o['X0']) / o['S'])), int(round((o['Y0'] - Y) / o['S']))
+        if 20 <= x < d.shape[2] - 20 and 20 <= y < d.shape[1] - 20:
+            e = d[:, y, x]; o_ = np.argsort(e)
+            if e[o_[0]] < 60 and e[o_[1]] - e[o_[0]] > margin: return int(o_[0])
+    return -1
+def nearest(X, Y):
+    x, y = (int(round(q)) for q in px(X, Y)); return int(np.argmin(D[:, min(max(y, 0), H - 1), min(max(x, 0), W - 1)]))
+
 # ---- wards
 WD = [(int(f['properties']['DISTRICTID']), shape(f['geometry']).buffer(0)) for f in json.loads((RAW / 'wards.json').read_text())['features']]
 from shapely.geometry import Point
@@ -43,9 +60,11 @@ R = list(csv.DictReader(open(RAW / 'nar' / 'pec.csv')))
 def name(d):
     n, t, w = d['OFFICIAL_STREET_NAME'].strip(), TY.get(d['OFFICIAL_STREET_TYPE'], ''), d['OFFICIAL_STREET_DIR']
     if t == 'Hwy': return 'Highway ' + n
-    m = re.fullmatch(r'County (\d+)', n)
-    if m: return 'County Road ' + m[1]
+    m = re.fullmatch(r'(?:County|Prince Edward)(?: Rd)? (\d+)', n)      # the register writes one road several ways
+    if m: return ('Highway ' if m[1] == '49' else 'County Road ') + m[1]
     return ' '.join(x for x in ({'N': 'North', 'S': 'South', 'E': 'East', 'W': 'West'}.get(w, '') if n in ('Big Island',) else '', n, t, w if n not in ('Big Island',) else '') if x)
+SAME = {'Hermon Rd': 'Hermon Ln', 'McFarland Crt': 'McFarland Dr', 'Wexford Dr': 'Wexford Crt', 'Barkers Ln': (318541 + 1258 * 2.11, 4873617 - 700 * 2.11)}    # listed with no location: the road they are on, or the spot on the County's map
+BACK = Transformer.from_crs(26918, 4326, always_xy=True)
 S = C.defaultdict(dict); far = 0
 for d in R:
     if not d['CIVIC_NO'].isdigit(): continue
@@ -53,25 +72,54 @@ for d in R:
     if b and f and math.dist(xy(*b), xy(*f)) > 4000: far += 1; b = None       # a building placed far from its own block is a mistake
     o = S[name(d)].setdefault(int(d['CIVIC_NO']), [None, None]); o[0] = o[0] or b; o[1] = o[1] or f
 print('streets', len(S), 'addresses', sum(map(len, S.values())), 'buildings far from their block', far)
-kind = C.Counter(); OUT = {}; combos = []; days = C.Counter(); unsure = []
+# Every address gets a pickup day. In order: the close-up map, the main map when it is clear, the houses on the same side of the
+# same road, and last the nearest colour. The last two are marked 1, and the page says
+# the address is close to a line. A place taken from the house next door is marked 2.
+kind = C.Counter(); OUT = {}; combos = []; days = C.Counter(); by = C.Counter(); line = []; REC = {}; LOST = []
 for n, A in S.items():
     BF = sorted({xy(*v[1]) for v in A.values() if v[1]}); gap = lambda f: min((math.dist(xy(*f), q) for q in BF if math.dist(xy(*f), q) > 25), default=600)    # how far to the next block: how long this one can be
-    K = sorted(A); B = [(k, A[k][0]) for k in K if A[k][0]]; row = []; pn = py = pxx = 0
+    K = sorted(A); B = [(k, A[k][0]) for k in K if A[k][0]]
     for k in K:
         b, f = A[k]
-        if b: p, m, how = b, 50, 'building'
+        if b: p, m, how = b, 40, 'building'
         else:
             lo = max((q for q in B if q[0] < k), default=None); hi = min((q for q in B if q[0] > k), default=None)
             if lo and hi and math.dist(xy(*lo[1]), xy(*hi[1])) < 1500: t = (k - lo[0]) / (hi[0] - lo[0]); p = tuple(lo[1][i] + t * (hi[1][i] - lo[1][i]) for i in (0, 1)); m, how = 100, 'between neighbours'
             elif f: p, m, how = f, max(60, min(300, gap(f) * .6)), 'block'
-            else: kind['no place'] += 1; continue
-        kind[how] += 1; z, d2 = zone(*xy(*p), m); w = ward(*p); days[z] += 1
-        if z < 0: unsure.append((n, k))
-        c = [z, 0, w, 0, 0, 0]
+            else: LOST.append((n, k)); continue
+        kind[how] += 1; P = xy(*p); z = close(*P, 12 if how == 'building' else 60); src = 'close-up'
+        if z < 0: z, _ = zone(*P, m); src = 'main map'
+        REC.setdefault(n, []).append([k, p, P, z, src])
+for n, k in LOST:          # no location in the register: next to the closest number on the same road
+    s = SAME.get(n, n)
+    if isinstance(s, tuple): P = s; p = BACK.transform(*P)
+    elif REC.get(s): r = min((r for r in REC[s] if r[4] != 'next door'), key=lambda r: abs(r[0] - k)); p, P = r[1], r[2]
+    else: kind['no place'] += 1; print('no place', n, k); continue
+    kind['next door'] += 1; z = close(*P, 12)
+    if z < 0: z, _ = zone(*P, 40)
+    REC.setdefault(n, []).append([k, p, P, z, 'next door'])
+for rs in REC.values(): rs.sort(key=lambda r: r[0])
+for n, rs in REC.items():
+    sure = [r for r in rs if r[3] >= 0]
+    for r in rs:
+        if r[3] < 0:
+            side = sorted((q for q in sure if q[0] % 2 == r[0] % 2 and math.dist(q[2], r[2]) < 1500), key=lambda q: abs(q[0] - r[0]))
+            below, above = [q for q in side if q[0] < r[0]][:2], [q for q in side if q[0] > r[0]][:2]; v = {q[3] for q in below + above}
+            if below and above and len(v) == 1: r[3], r[4] = v.pop(), 'same side'
+            else: r[3], r[4] = nearest(*r[2]), 'nearest'
+for rs in REC.values(): assert all(r[3] >= 0 for r in rs)
+ALL = [r for rs in REC.values() for r in rs]; near_day = [STRtree([Point(r[2]) for r in ALL if r[3] != z]) for z in range(4)]
+def beside(P, z): t = near_day[z]; q = Point(P); return t.geometries[t.nearest(q)].distance(q) <= 100      # a home this close has another pickup day
+for n, rs in REC.items():
+    row = []; pn = py = pxx = 0
+    for k, p, P, z, src in rs:
+        c = [z, 1 if src in ('same side', 'nearest') or beside(P, z) else 2 if src == 'next door' else 0, ward(*p), 0, 0, 0]; days[z] += 1; by[src] += 1
+        if c[1] == 1: line.append((n, k, src))
         if c not in combos: combos.append(c)
         y, x = round(p[1] * 1e5), round(p[0] * 1e5); row += [k - pn, y - py, x - pxx, combos.index(c)]; pn, py, pxx = k, y, x
-    if row: OUT[n] = row
-print('placed by', dict(kind)); print('days Tue Wed Thu Fri / unsure', [days[i] for i in (0, 1, 2, 3, -1)], C.Counter(n for n, _ in unsure).most_common(12))
+    OUT[n] = row
+print('placed by', dict(kind)); print('days Tue Wed Thu Fri', [days[i] for i in range(4)], 'read from', dict(by)); print('close to a line', len(line), C.Counter((n, s) for n, _, s in line).most_common(20))
+assert all(0 <= c[0] <= 3 and 1 <= c[2] <= 9 for c in combos)
 PUB.joinpath('addr.json').write_text(json.dumps(dict(c=combos, a=dict(sorted(OUT.items()))), ensure_ascii=False, separators=(',', ':')))
 
 # ---- map
