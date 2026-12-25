@@ -118,7 +118,7 @@ def contact(swap, sub):
     swap('contact styles', '</head>', '''<style>#ctv{padding-bottom:48px}#ctv section{max-width:640px;padding-top:28px}#ctv section>p{margin-top:6px}#ctv section>p a{overflow-wrap:anywhere;line-height:1.9}#ctv a[href^="tel"]{white-space:nowrap}#ctk{display:flex;flex-wrap:wrap;gap:8px}#ctk button{min-height:48px;padding:0 16px;border-radius:8px;border:1px solid var(--mute);background:none;color:var(--ink);font-weight:500;cursor:pointer}#ctk [aria-pressed=true]{background:var(--bay);color:#fff;border-color:var(--bay);font-weight:600}#ctk [aria-pressed=true]::before{content:"✓ "}#ctf[hidden],#cto_[hidden],#ctpw[hidden],#ctdw[hidden],#ctow[hidden]{display:none}#ctf fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}#ctf legend{font-weight:600;font-size:18px;padding:0 0 6px}#ctf label,#ctow label{display:block;font-weight:600;margin-top:18px}#ctf small{display:block;color:var(--mute);font-size:15px}#ctf input:not([type=checkbox]),#ctf select,#ctv textarea{width:100%;min-height:48px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);padding:9px 12px;margin-top:6px;font:inherit;font-size:17px}#ctv textarea{min-height:150px;resize:vertical}#ctf .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;min-height:44px}#ctf .ck input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--link)}#cter{color:light-dark(#b0341a,#ff9d86);font-weight:600;margin-top:12px}#cter:empty{display:none}#ctf [aria-invalid=true]{border:2px solid var(--brick)}#ctf .go_{width:100%;min-height:50px;border:0;border-radius:8px;background:var(--brick);color:var(--on);font-weight:600;margin-top:14px;cursor:pointer;font-size:17px}#ctf .go_[disabled]{opacity:.6}#ctow .act{margin-top:12px}</style></head>''', 1)
     swap('contact shows', "$('bhd').hidden=$('bpv').hidden=$('fb').hidden=!x_;", "$('ctv').hidden=view_!=='contact';if(view_!=='contact')ctl_=view_;$('bhd').hidden=$('bpv').hidden=$('fb').hidden=!x_;", 1)
     swap('contact opens', "else if(x_)buses();else if(l_)lend();", "else if(x_)buses();else if(view_==='contact')contact();else if(l_)lend();", 1); swap('contact header', "z_||l_||view_==='buses'", "z_||l_||view_==='buses'||view_==='contact'", 1)
-    swap('contact links', 'Spot a mistake? <a href="mailto:' + MAIL + '">Email us</a>.', 'Spot a mistake? <a href="/contact/">Contact us or report a bug</a>.', 1)
+    link = '<a href="/contact/">Contact us or report a bug</a>'; swap('contact links', link, link, 1)      # Your Belleville's footer has the same link, so this only checks it is still there
     swap('is the server ready', "$('aeb').hidden=!o.open;", "$('aeb').hidden=!o.open;ctok=!!o.contact;", 1)
     swap('contact code', "function swap(){const e_=", """/* Contact us. With the form server on, the message goes straight to the owner. Without it, or if it fails, the person's own email app sends it. */
 var ctl_='',ctok=false,ctkind='bug';
@@ -135,6 +135,45 @@ $('ctf').onsubmit=async e=>{e.preventDefault();const bad=(i,m)=>{for(const x of[
  if(ctok&&aeurl){$('cts').disabled=true;$('cts').textContent='Sending…';let ok=false,why='';try{const x=await fetch(aeurl+'/contact',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({k,m,page:pg,dev:dv,email:em,website2:$('ct_x').value}),signal:AbortSignal.timeout(2e4)}),j=await x.json().catch(()=>({}));ok=x.ok;if(x.status===400)why=j.error}catch{}$('cts').disabled=false;$('cts').textContent='Send';if(why)return bad('ct_m',why);if(ok){$('ct_m').value='';return done('Thanks. Your message was sent.',em?'We will reply to '+em+' if we need to.':'You did not leave an email, so we can’t reply, but we will read it.',false)}}
  const L='mailto:'+CTM+'?subject='+encodeURIComponent('Your County: '+CTK[k][0]+(pg?', '+pg:''))+'&body='+encodeURIComponent(T);$('cta').href=L;done('One more step','Your email app should open with your message in it. Press send there. If nothing opens, copy the message and email it to '+CTM+'.',true);try{location.href=L}catch{}};
 function swap(){const e_=""", 1)
+
+def polish(swap, sub):
+    """Faults found when the whole site was reviewed on phones, tablets and computers. Nothing here changes the look at normal text sizes."""
+    # Transit opened by its own address: ask the right place for today's facts, and ask again once the settings arrive
+    swap('today address', "turl='today.json'", "turl=BASE_+'today.json'", 1)
+    swap('today on transit', "if(view_==='home')today()}if(/^https", "if(view_==='home')today();else if(view_==='buses')tload().then(()=>{if(view_==='buses'&&BD){btick.r='';blist();btick(1)}})}if(/^https", 1)
+    # chart key: colours, because "dark" and "light" swap places in the dark theme
+    swap('chart key', "$('cbn').textContent='Dark: impaired driving. Light: everything else. Tap a month.'", """$('cbn').innerHTML='<span class="ky_"><i style="background:var(--hi)"></i>Impaired driving</span><span class="ky_"><i style="background:#7fb3c8"></i>Everything else</span><span class="ky_">Tap a month.</span>'""", 1)
+    # addresses: use the village that was typed, and only choose for the person when the street is the one they typed
+    swap('village', "lookup=q=>{q=ac(q);", """VIL=/\\b(picton|wellington|bloomfield|consecon)\\b(?!\\s+main\\b)[\\s,]*(?:on(?:tario)?)?[\\s,]*(?:[a-z]\\d[a-z]\\s*\\d[a-z]\\d)?\\s*$/i,lookup=q=>{const V=(q.match(VIL)||[])[1];q=ac(q);""", 1)
+    swap('village street', "const s=Object.keys(AD.a).find(k=>cn(k)===cn(m[2]));return", "const K=Object.keys(AD.a),s=(V&&K.find(k=>cn(k)===cn(V+' '+m[2])))||K.find(k=>cn(k)===cn(m[2]));return", 1)
+    swap('village list', " const st=Object.keys(AD.a).filter(k=>(' '+cn(k)).includes(' '+q))", " const V=($(I).value.match(VIL)||[])[1],VS=V&&Object.keys(AD.a).filter(k=>cn(k)===cn(V+' '+q)),st=VS?.length?VS:Object.keys(AD.a).filter(k=>(' '+cn(k)).includes(' '+q))", 1)
+    swap('no guessing', "/tap your/i.test($('hm').textContent))", "/tap your/i.test($('hm').textContent)&&sure(b[0].dataset.a,$('ha').value))", 1)
+    swap('no guessing, transit', "/tap your/i.test($('bam').textContent))", "/tap your/i.test($('bam').textContent)&&sure(b[0].dataset.a,$('baa').value))", 1)
+    swap('sure', "$('hf').onsubmit=async", "const sure=(a,q)=>cn(a.replace(/^\\d+\\s+/,'')).startsWith(cn(ac(q).replace(/^\\s*\\d+[a-z]?\\s+/i,'')));\n$('hf').onsubmit=async", 1)
+    # votes: everyone against is unanimous too
+    sub('unanimous', r"(&&\(!s\|\|)v\.a\.length", lambda m: m[1] + "v.a.length&&v.f.length")
+    # the Transit map stops where its drawing stops, and the zoom buttons keep clear of the first stop
+    swap('transit edges', "BM.setMaxBounds([[43.7,-77.85],[44.4,-76.7]]);", "BM.setMaxBounds(BMB);BM.setMinZoom(BM.getBoundsZoom(BMB,true));L.rectangle([[43.2,-78.2],[43.822,-76.3]],{interactive:false,stroke:false,fillOpacity:1,fillColor:css('water')}).addTo(BM).bringToBack();", 1)
+    swap('transit edges value', "async function bmap(){", "const BMB=[[43.4,-77.76],[44.19,-76.8]];async function bmap(){", 1)
+    swap('transit fit', "{animate:false,padding:[24,24]})};", "{animate:false,paddingTopLeft:[62,24],paddingBottomRight:[24,24]});const y_=BM.latLngToContainerPoint([44.19,-77.2]).y;if(y_>0)BM.panBy([0,y_],{animate:false});BM.setMaxBounds(BMB)};", 1)
+    swap('transit fit, one move', "BM.invalidateSize();BM.fitBounds([[Math.min(...S", "BM.setMaxBounds(null);BM.invalidateSize();BM.fitBounds([[Math.min(...S", 1)
+    # planning list: there is no map beside it, so a building picture instead of a map number
+    swap('planning pins', '<button class="dr" data-i="${i}" aria-expanded="false"><span class="pin">${i+1}</span>', '<button class="dr" data-i="${i}" aria-expanded="false"><span class="ti" style="--c:#cfe0bd">${hic(\'build\')}</span>', 1)
+    # keyboard and screen reader users keep their place
+    swap('focus, new address', "home();$('ha').focus()}", "$('hf').hidden=false;home();$('ha').focus()}", 1)
+    swap('focus, address set', "$('ha').blur();$('hd').innerHTML='';pst();home();scrollTo(0,0);return true", "$('ha').blur();$('hd').innerHTML='';pst();home();scrollTo(0,0);$('h').tabIndex=-1;$('h').focus({preventScroll:true});return true", 1)
+    swap('focus, calendar', "cm+=+b.dataset.m*(nW()-1);cal();return", "cm+=+b.dataset.m*(nW()-1);cal();($('cal').querySelector(`[data-m=\"${b.dataset.m}\"]:not([disabled])`)||$('cal').querySelector('[data-m]:not([disabled])'))?.focus({preventScroll:true});return", 1)
+    swap('focus, police tiles', "sfx=false;safe();if(sfk)$('sfh2').scrollIntoView({block:'start'})", "sfx=false;const k_=b.dataset.k;safe().then(()=>[...$('sft').querySelectorAll('button')].find(x=>x.dataset.k===k_)?.focus({preventScroll:true}));if(sfk)$('sfh2').scrollIntoView({block:'start'})", 1)
+    swap('focus, votes', "$('mp').onclick=()=>{vi_--;seats()};$('mn').onclick=()=>{vi_++;seats()};", "$('mp').onclick=()=>{vi_--;seats();if($('mp').disabled)$('mn').focus()};$('mn').onclick=()=>{vi_++;seats();if($('mn').disabled)$('mp').focus()};", 1)
+    # large text: when the menu no longer fits, let the header and the tight rows wrap
+    swap('large text', "function swap(){const e_=", "const bigt=()=>{const n=document.querySelector('.top nav'),c=document.body.classList;c.remove('bigt');if(n.scrollWidth>n.clientWidth+2||[...n.children].some(a=>a.getBoundingClientRect().right>innerWidth+1))c.add('bigt')};bigt();document.fonts?.ready.then(bigt);addEventListener('load',bigt);addEventListener('resize',bigt);\nfunction swap(){const e_=", 1)
+    swap('polish styles', '</head>', """<style>.ky_{display:inline-flex;align-items:center;gap:7px;margin-right:16px}.ky_ i{width:14px;height:14px;border-radius:3px;flex:none}#h:focus{outline:0}
+.gq b{width:auto!important;min-width:52px}.dr .ti{width:32px;height:32px;border-radius:6px}.dr .ti svg{width:20px;height:20px}
+#ctf :is(input,textarea)[aria-invalid=true][id]{border:2px solid var(--brick)}
+#sts .seat span{white-space:normal!important;overflow-wrap:anywhere}
+@media(min-width:701px) and (max-width:1000px){#spl li,#spl li.tap:not(.hp){grid-template-columns:minmax(0,1fr) 22px;gap:0 12px}#spl li:not(.hp) .sx,#spl li:not(.hp)>div:nth-child(2){grid-column:1}#spl li:not(.hp) .go2{grid-column:2;grid-row:1/3}}
+@media(max-width:700px){.od_>.lk.lk+.lk{margin-left:0}#sfw.chips{display:flex;flex-wrap:wrap}#sfw.chips button{flex:1 1 0;min-width:max-content}}
+.bigt .top,.bigt .top nav{flex-wrap:wrap!important;gap:4px 14px!important;justify-content:flex-start!important}.bigt #nz{position:static!important}.bigt .top nav a{white-space:normal}.bigt #hero #sts{grid-template-columns:repeat(2,minmax(0,1fr))!important}.bigt #tm button,.bigt #tm b{overflow-wrap:anywhere;hyphens:auto}</style></head>""", 1)
 
 def support(swap, sub):
     """Community Support, and the Add an Event form."""
@@ -381,7 +420,7 @@ def build(h):
     swap('events heading, phone', 'on in Belleville', 'on in the County')
     swap('events heading', "+pl+' Belleville'", "+'in '+(area||'the County')", 1)
 
-    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub)
+    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub)
 
     # --- the private preview serves this page from a folder, not from the top of a website: load data beside the page, and leave the address alone
     swap('preview base', "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),", "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),PV_=!Object.values(PG).some(x=>x[0]===location.pathname.replace(/index\\.html$/,'').replace(/\\/?$/,'/')),BASE_=PV_?new URL('.',document.baseURI).href:'/',", 1)
