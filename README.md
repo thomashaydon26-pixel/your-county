@@ -25,6 +25,8 @@ The health check opens a GitHub issue, which emails the owner, when most of thes
 - **Big Questions:** `public/ask.json`
 - **Burning rules in the Burning box:** the words are in `scripts/make_county.py`. Check the permit price each December. Bans update by themselves
 - **Community Support:** `public/help.json`. Re-check every number and hour at least every three months, then change `checked`
+- **Ice times, beaches, farm stands, big projects and the newcomer guide:** edit `scripts/make_more.py` and run it. The page parts are in `web/more*`
+- **Weekly email:** goes out on Thursday once the form's server is on. `LETTER_MAX` in `worker/wrangler.toml` is the most people it takes
 - **Events from residents:** approve or refuse them at `/review` on the form's address. You are emailed when one is waiting
 - **Visitor numbers:** `/stats` on the same address, with the same password
 - **A wrong police report or event:** correct `police_kept.json` or `events_kept.json` on the `data` branch, not on `main`
@@ -45,6 +47,6 @@ The health check opens a GitHub issue, which emails the owner, when most of thes
 4. When the County has confirmed its permission in writing, add `COUNCIL_ON` with the value `yes`. Remove it to stop.
 5. Add an Event (`worker/`), once the web address works:
    1. Make a free Resend account and prove the web address there, so it can send the confirmation emails.
-   2. Fill in `SITE_URL`, `MAIL_FROM` and `REPO` in `worker/wrangler.toml`, then run `npx wrangler deploy` in `worker/`.
+   2. Fill in `SITE_URL`, `MAIL_FROM`, `REPO` and `WORKER_URL` in `worker/wrangler.toml`, then run `npx wrangler deploy` in `worker/`.
    3. Type the secrets straight into Cloudflare, never into a file or a chat: `RESEND_KEY`, `REVIEW_KEY` (a password of 10 or more characters) and `GH_TOKEN` (lets an approval update the site right away).
    4. Add the form's address as the GitHub variable `WORKER_URL`. **The button stays hidden, and no visits are counted, until this is done.**

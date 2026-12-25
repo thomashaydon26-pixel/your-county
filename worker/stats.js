@@ -1,6 +1,6 @@
 // Your County visit counter. It keeps one short row per visit and nothing that says who the visitor is:
 // no name, address, IP address, cookie or lasting ID. The owner reads it at /stats with the same password as /review.
-export const PAGES = ['My Street', 'Transit', 'Events', 'Politics', 'Safety', 'Community Support', 'Contact'];
+export const PAGES = ['My Street', 'Transit', 'Events', 'Politics', 'Safety', 'Community Support', 'Contact', 'Beaches', 'Farm Stands', 'New to the County'];
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const int = (x, hi) => Math.max(0, Math.min(hi, Math.floor(+x) || 0));
 

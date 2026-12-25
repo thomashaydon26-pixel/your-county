@@ -10,8 +10,10 @@ SECTIONS says which Belleville sections the County site shows. A section is swit
 """
 import json, re, subprocess, sys
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import county_more
 LIVE = 'https://www.yourbelleville.ca/'
-SECTIONS = {'home', 'buses', 'events', 'politics', 'safety', 'help', 'contact'}
+SECTIONS = {'home', 'buses', 'events', 'politics', 'safety', 'help', 'contact', 'beaches', 'farms', 'new'}
 START = 'home'                                                  # the section shown first
 PAGES = {"help": ["/help/", "#help", "Community Support in Prince Edward County: Food, Housing, Doctors, Crisis Lines | Your County", "Where to get help in Prince Edward County: food, a place to stay, a doctor, money, someone to talk to, or safety at home. Local phone numbers and hours.", "Community Support in the County"],
          "contact": ["/contact/", "#contact", "Contact Us and Report a Bug | Your County", "Report a bug, fix something that is wrong, or suggest an idea for Your County, a resident-run guide to Prince Edward County.", "Contact us"],
@@ -20,6 +22,7 @@ PAGES = {"help": ["/help/", "#help", "Community Support in Prince Edward County:
          "events": ["/events/", "#all-events", "Events in Prince Edward County, Ontario: This Weekend and Beyond | Your County", "Things to do in Picton, Wellington, Bloomfield and across Prince Edward County: music, markets, skating, kids’ activities, classes and free events, gathered from local calendars.", "Events in Prince Edward County"],
          "politics": ["/politics/", "#politics", "Prince Edward County Council: Votes, Budget and Decisions | Your County", "What County council decided, how each councillor voted, and what the budget means for your tax bill. In plain words.", "What County council is deciding"],
          "safety": ["/safety/", "#safety", "Police Reports for Prince Edward County | Your County", "Recent OPP reports for Prince Edward County, sorted by type. Run independently. This is not a police website.", "Police reports in the County"]}
+PAGES |= {k: list(v) for k, v in county_more.GUIDES.items()}
 SEARCH = 'A community guide for Prince Edward County, Ontario. Type your address to see your garbage day, bus stop, road notices and councillors. Pick a day or a range on the calendar, choose a kind of event, search by name or place, and open any event for its time, place, cost and source link. Dark teal header with coloured category tiles and a day-by-day list. Also called a what’s on page or local events calendar.'
 
 # The PEC mark: the same bold letters, house and wave as the Belleville "B".
@@ -61,7 +64,7 @@ def buses(swap, sub):
     # on a holiday, still say when the next bus is
     swap('holiday list', "${brows(x.i,brt_)}</section>`).join(''))||(HA?", "${brows(x.i,brt_)}</section>`).join(''))+(N.length||bold()?'':HA?", 1)
     # the page is called Transit, because the Glenora ferry is on it too
-    swap('menu name', '<a href="/buses/" id="nb">Buses</a>', '<a href="/transit/" id="nb">Transit</a>', 1); swap('page address', "h==='buses'?'buses'", "h==='contact'?'contact':h==='transit'||h==='buses'?'buses'", 1); swap('first page address', "h==='#buses'?'buses'", "h==='#contact'?'contact':h==='#transit'||h==='#buses'?'buses'", 1)
+    swap('menu name', '<a href="/buses/" id="nb">Buses</a>', '<a href="/transit/" id="nb">Transit</a>', 1); swap('page address', "h==='buses'?'buses'", "/^(contact|beaches|farms|new)$/.test(h)?h:h==='transit'||h==='buses'?'buses'", 1); swap('first page address', "h==='#buses'?'buses'", "/^#(contact|beaches|farms|new)$/.test(h)?h.slice(1):h==='#transit'||h==='#buses'?'buses'", 1)
     swap('page heading', "$('h').textContent='Where’s my bus?'", "$('h').textContent='Where’s my bus or ferry?'", 1); swap('map heading', '<h2 class="bh_">Bus Map</h2>', '<h2 class="bh_">Transit Map</h2>', 1)
     swap('list heading', "const brn=()=>brt_===''?'Buses':", "const brn=()=>brt_==='F'?'Ferries':brt_===''?'Buses and Ferries':", 1); swap('list heading end', "(BD?brn():'Buses')+(HA?", "(BD?brn():'Buses and Ferries')+(brt_==='F'?'':HA?", 1); swap('no address heading 2', "brt_===''?' From Picton and Belleville':''", "''", 1)
     swap('ferry button', "</button>`}).join('')}\n$('brt').onclick", "</button>`}).join('')+`<button type=\"button\" data-r=\"F\" class=\"${on&&!fpos().some(f=>f.go)?'off':''}\" aria-pressed=\"${brt_==='F'}\"><span class=\"rb\" style=\"--rc:#12242c;--rt:#fff\">${FI_}</span>Ferry</button>`}\n$('brt').onclick", 1); swap('all button', "</span>All buses`", "</span>All`", 1)
@@ -320,7 +323,7 @@ TPOP.Burning=()=>{const k=bk_(),y=now()[0];pop({tag:'From Prince Edward County F
     swap('calendar name', 'PRODID:-//Your Belleville//EN', 'PRODID:-//Your County//EN'); swap('calendar id', '@your-belleville', '@your-county')
     # the map program loads beside the page in the private preview, and from the top of the real site
     swap('map program', '<script src="/leaflet.js"></script>', '', 1)
-    swap('map styles', '<link rel="stylesheet" href="/leaflet.css">', '''<script>{const b=/^\\/((transit|help|events|politics|safety|contact)\\/)?(index\\.html)?$/.test(location.pathname)?'/':'';document.write('<link rel="stylesheet" href="'+b+'leaflet.css"><script src="'+b+'leaflet.js"><\\/script>')}</script>''', 1)
+    swap('map styles', '<link rel="stylesheet" href="/leaflet.css">', '''<script>{const b=/^\\/((transit|help|events|politics|safety|contact|beaches|farm-stands|new)\\/)?(index\\.html)?$/.test(location.pathname)?'/':'';document.write('<link rel="stylesheet" href="'+b+'leaflet.css"><script src="'+b+'leaflet.js"><\\/script>')}</script>''', 1)
     sub('sources', r'<p id="fh"(.*?)>Last checked .*?</p>', lambda m: '<p id="fh"' + m[1] + '>Last checked December 24, 2026. Addresses are from Statistics Canada’s <a href="https://www150.statcan.gc.ca/n1/pub/46-26-0002/462600022022001-eng.htm">National Address Register</a>, and wards from the <a href="https://open-data-pec.hub.arcgis.com/">County’s open data</a>. Garbage days were read from the County’s <a href="' + GARBAGE + '">collection map</a>. All of these can be out of date, so confirm anything important with the County at 613-476-2148, extension 1023. Weather is from <a href="https://weather.gc.ca/">Environment and Climate Change Canada</a>. Road notices are from the <a href="https://www.thecounty.ca/news-notices/">County’s website</a>. School days are from the <a href="https://www.hpedsb.on.ca/community/resources_available/school_calendar">public school board</a>. Headlines are chosen by a computer from local news outlets. Stories about crime, courts and deaths are left out. Contains information licensed under the Open Government Licence – The Corporation of the County of Prince Edward, the Open Government Licence – Ontario and the Statistics Canada Open Licence.</p>')
 
 GARBAGE = 'https://www.thecounty.ca/wp-content/uploads/2025/07/V1_DRAFT_PEC_CurbsideCollectionMap_2025.pdf'
@@ -438,7 +441,7 @@ def build(h):
     swap('events heading, phone', 'on in Belleville', 'on in the County')
     swap('events heading', "+pl+' Belleville'", "+'in '+(area||'the County')", 1)
 
-    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub); ideas(swap, sub)
+    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub); ideas(swap, sub); county_more.more(swap, sub)
 
     # --- the private preview serves this page from a folder, not from the top of a website: load data beside the page, and leave the address alone
     swap('preview base', "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),", "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),PV_=!Object.values(PG).some(x=>x[0]===location.pathname.replace(/index\\.html$/,'').replace(/\\/?$/,'/')),BASE_=PV_?new URL('.',document.baseURI).href:'/',", 1)

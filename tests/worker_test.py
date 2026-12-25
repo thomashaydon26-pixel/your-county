@@ -6,17 +6,19 @@ so no real email is sent and nothing live is touched.   python tests/worker_test
 import datetime, http.server, json, os, signal, re, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.request
 from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent; U = 'http://127.0.0.1:8799'; M = 'http://127.0.0.1:8801'; KEY = 'local-test-only-1'
-SITE = 'https://yourcounty.test'; mails, fails = [], []
+SITE = 'https://yourcounty.test'; mails, fails, batch = [], [], []
 
 class Stand(http.server.BaseHTTPRequestHandler):
     def log_message(s, *a): pass
     def out(s, o):
         b = json.dumps(o).encode(); s.send_response(200); s.send_header('content-type', 'application/json'); s.send_header('content-length', str(len(b))); s.end_headers(); s.wfile.write(b)
-    def do_GET(s): s.out(json.loads((ROOT / 'public/events.json').read_text()))
+    def do_GET(s): s.out(json.loads((ROOT / 'public' / (re.search(r'(\w+\.json)', s.path) or ['', 'events.json'])[1]).read_text()))
     def do_POST(s):
         b = json.loads(s.rfile.read(int(s.headers['content-length'])))
         if s.path == '/mail': mails.append(b); return s.out({'id': 'x'})
+        if s.path == '/mail/batch': batch.append((b, dict(s.headers))); return s.out({'data': []})
 
+_d = datetime.date.today(); THU = (_d + datetime.timedelta((3 - _d.weekday()) % 7)).isoformat()
 def call(p, b=None, h=None, m=None, raw=None):
     data = raw if raw is not None else json.dumps(b).encode() if b is not None else None
     r = urllib.request.Request(U + p, data=data, headers={'content-type': 'application/json', 'origin': SITE, **(h or {})}, method=m or ('POST' if data is not None else 'GET'))
@@ -29,8 +31,8 @@ def check(name, ok, got=''):
 
 def main():
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8801), Stand).serve_forever, daemon=True).start()
-    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'SITE_EVENTS': M + '/events.json'}
-    cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
+    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'WORKER_URL': U, 'LETTER_DATA': M, 'LETTER_TODAY': THU, 'LETTER_MAX': '2', 'SITE_EVENTS': M + '/events.json'}
+    cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--test-scheduled', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
     w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
     try:
         for _ in range(90):
@@ -47,7 +49,7 @@ def run():
     ok = dict(t='Winter Craft Night', d='Bring a project and craft with neighbours. Supplies to share.', org='County Crafters', place='Picton Branch Library', addr='208 Picton Main St', town='Picton', cat='Clubs & social', cost='Free', link='', when=[[d, '18:00', '20:00']], name='Pat Example', email='pat@example.com', phone='(613) 555-0188', public=True, show={'on': True, 'email': True})
 
     print('The form opens and refuses bad entries')
-    s, t, _ = call('/event/open'); check('the form says it is open', s == 200 and json.loads(t) == {'open': True, 'waiting': 0}, t)
+    s, t, _ = call('/event/open'); check('the form says it is open', s == 200 and json.loads(t) == {'open': True, 'waiting': 0, 'letter': True}, t)
     for k, v, want in (('t', 'ab', 'event name'), ('phone', '123', '10-digit'), ('phone', '613-555-0100', '10-digit'), ('email', 'x', 'email'), ('public', False, 'open to the public'), ('town', 'Toronto', 'town'), ('town', 'Belleville', 'town'), ('cat', 'Nonsense', 'kind'),
                        ('when', [['2020-01-01', '10:00', None]], 'already passed'), ('when', [[(datetime.date.today() + datetime.timedelta(days=300)).isoformat(), '10:00', None]], 'six months'), ('when', [[d, '18:00', '17:00']], 'end time'), ('when', [[d, '10:00', None]] * 11, 'up to 10'), ('when', 'x', 'date'),
                        ('website2', 'x', 'went wrong'), ('name', 'aaaa', 'full name'), ('d', 'short', 'sentence'), ('org', '', 'organizing'), ('show', {'on': True}, 'which details'),
@@ -105,6 +107,22 @@ def run():
     check('refusing emails the reason', len(mails) == n + 1 and 'It reads as advertising' in mails[-1]['text'] and call('/events/added.json')[1] == '[]')
     check('one email address can send three a day', call('/event', {**ok, 't': 'A Third Night'})[0] == 200 and call('/event', {**ok, 't': 'A Fourth Night'})[0] == 429)
     check('one place can send five a day', call('/event', {**ok, 't': 'Fifth From Here', 'email': 'other@example.com'})[0] == 200 and call('/event', {**ok, 't': 'Sixth From Here', 'email': 'more@example.com'})[0] == 429)
+
+    print('The weekly email')
+    n = len(mails); a = [call('/letter', {'email': e}, {'cf-connecting-ip': '9.9.9.%d' % i})[0] for i, e in enumerate(('Pat@Example.com', 'sam@example.com', 'no', 'a@b.co,c@d.co', 'lee@example.com'))]
+    check('takes good addresses and refuses bad ones', a == [200, 200, 400, 400, 200] and len(mails) == n + 3, (a, len(mails) - n))
+    check('refuses robots, nonsense and other websites', [call('/letter', {'email': 'x@y.co', 'website2': 'x'})[0], call('/letter', raw=b'{')[0], call('/letter', {'email': 'x@y.co'}, {'origin': 'https://evil.example'})[0]] == [400, 400, 403])
+    call('/letter', {'email': 'pat@example.com'}); check('asking twice does not send twice', len(mails) == n + 3)
+    links = [re.search(r'/letter/confirm[?]\S+', m['text'])[0] for m in mails[n:]]
+    call('/__scheduled'); check('nobody is emailed before they confirm', not batch, batch)
+    check('a changed link does not work', 'did not work' in call(links[0][:-1] + ('0' if links[0][-1] != '0' else '1'))[1])
+    r = [call(l)[1] for l in links]; check('confirming works, and the list stops when full', 'signed up' in r[0] and 'signed up' in r[1] and 'full' in r[2], r)
+    call('/__scheduled'); L = batch[-1][0] if batch else []; check('the letter goes to each person on their own', [x['to'] for x in L] == [['pat@example.com'], ['sam@example.com']], [x.get('to') for x in L])
+    check('it has events, a way to stop, and no tracking', L and 'THINGS TO DO' in L[0]['text'] and 'List-Unsubscribe' in L[0]['headers'] and '<img' not in L[0]['html'] and 'undefined' not in L[0]['html'] + L[0]['text'], L and L[0]['text'][:400])
+    if L: Path('/tmp/letter.html').write_text(L[0]['html']); Path('/tmp/letter.txt').write_text(L[0]['text'])
+    call('/__scheduled'); check('it is sent once a week', len(batch) == 1, len(batch))
+    stop = L[0]['headers']['List-Unsubscribe'].strip('<>').replace(U, '') if L else '/'; check('opening the stop link only asks', 'Stop the weekly email?' in call(stop)[1])
+    check('stopping deletes the address', 'deleted' in call(stop, m='POST', h={'origin': ''})[1] and 'do not have' in call(stop)[1])
 
     print('The visit counter')
     now = int(time.time() * 1000); hit = dict(i='abcdefghij1234', t=now, n=2, s='Facebook', g='', d='Phone', v=30, p={'My Street': 20, 'Community Support': 10, 'Made Up': 5}, a={'Opened an event|<b>Skate</b>': 1})

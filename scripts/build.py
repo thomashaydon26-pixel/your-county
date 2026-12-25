@@ -33,10 +33,13 @@ def events():
     n = sum(1 for e in load(PUB / 'events.json')['events'] for w in e['when'] if w[0] >= TODAY.isoformat()); assert n >= 40, f'only {n} dates'
     series = [x.split(':', 1)[1].strip() for x in out.splitlines() if 'dates to check by hand' in x]; known = {'GIVE A LITTLE BIT - Holiday Group Show', 'Uncorked', 'Flashback February'}; new = [x for x in series if x not in known]
     return '. '.join(x for x in ('Last good copy used for ' + note(out) if note(out) else '', 'New Base31 series, add its dates by hand: ' + ', '.join(new) if new else '') if x)
+def rentals():
+    run(PY, 'scripts/update_rentals.py')
 def council():
     return note(run(PY, 'scripts/check_council.py', KEEP))
 #        file           name                updater    alert after this many hours without a good update
-JOBS = [('police.json', 'Police reports', police, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('', 'Council papers', council, 0)]
+JOBS = [('police.json', 'Police reports', police, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('rentals.json', 'Licensed rentals', rentals, 0),      # 0: no alarm, because the County's map is sometimes down
+         ('', 'Council papers', council, 0)]
 def by_hand():
     """Things kept by hand that are about to run out."""
     out = {}; H = load(DATA / 'events_hand.json'); last = max((w[0] for h in H if h.get('src') == 'dukes' for w in h['when']), default=''); g = load(PUB / 'days.json'); f = load(DATA / 'council_facts.json')
@@ -45,6 +48,10 @@ def by_hand():
     if -days_to(h['checked']) > 92: out['Community Support'] = f'Phone numbers and hours were last checked on {h["checked"]}'
     if days_to(g['gto']) < 21: out['Garbage days'] = f'The schedule we have ends {g["gto"]}'
     if -days_to(f['checked']) > 45: out['Politics'] = f'Council facts were last checked by hand on {f["checked"]}'
+    m = load(PUB / 'more.json')
+    if -days_to(m['checked']) > 45: out['Big projects'] = f'Costs and dates were last checked on {m["checked"]}. Update scripts/make_more.py'
+    if days_to(m['ice']['b']) < 0 and 9 <= TODAY.month: out['Ice times'] = 'Add the new season to scripts/make_more.py'
+    if TODAY.month in (4, 5) and max(x.get('c', '') for x in m['farm']) < TODAY.isoformat(): out['Farmers’ markets'] = 'Add this year’s dates to scripts/make_more.py'
     if days_to(max(g['svc'])) < -7: out['Holiday hours'] = 'Add the next County holidays to days.json'
     return out
 if __name__ == '__main__':

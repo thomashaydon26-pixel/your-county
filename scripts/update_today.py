@@ -6,6 +6,7 @@
   burn         what the fire department's burn permit page says about fires right now
   ferry, hwy   Ontario 511: is the Glenora ferry running, and how the provincial highways in the County are. Needs a free key in
                ONTARIO_511_KEY, which is kept as a GitHub secret and never in a file. Sailing times come from ontario.ca
+  qc           Quinte Conservation: flood, high water and dry-well notices for the County, while they are in effect
   bus          Tri-Board's public notices page (school days)
   news         local newsroom feeds. Stories about crime, courts and deaths are left out
 Usage: python3 scripts/update_today.py public/today.json
@@ -158,6 +159,39 @@ def hwy():
     try: w = incidents(on511('event') + on511('constructionprojects'), NOW)
     except Exception as e: print('  highway events:', e); w = None
     return dict(at=Z(NOW), c=c, w=w)
+QC = 'https://www.quinteconservation.ca'; QM = {m[:3].lower(): i for m, i in MON.items()}
+def qc_posts(page):
+    """[(date, title, address)] from one of Quinte Conservation's notice lists, newest first."""
+    o = []
+    for b in re.split(r'class="gs-feed-list-item\b', page)[1:]:
+        a = re.search(r'<a href="(/news/posts/[^"]+)"[^>]*class="gs-feed-list-title[^>]*>(.*?)</a>', b, re.S); d = re.search(r'gs-feed-list-date">\s*([A-Z][a-z]{2})\w* (\d+), (20\d\d)', b)
+        if a and d: o.append((D.date(int(d[3]), QM[d[1].lower()], int(d[2])), txt(a[2]), QC + a[1]))
+    assert o, 'no notices found'; return sorted(o, reverse=True)
+OFF = re.compile(r'\b(?:remov\w+|end(?:s|ed)|lift\w*|cancel\w*|terminat\w*|returned? to normal|normal (?:water )?condition)', re.I)
+def flood_kind(t, shore=False):
+    if OFF.search(t) and not re.search(r'reduced to', t, re.I): return ''
+    if re.search(r'reduced to', t, re.I): t = re.split(r'reduced to', t, flags=re.I)[1]
+    for r_, k in ((r'flood warning', 'warning'), (r'flood watch', 'watch'), (r'flood outlook', 'outlook'), (r'shoreline|storm surge|high water', 'shore'), (r'water safety|conditions? statement', 'safety')):
+        if re.search(r_, t, re.I): return k
+    return ''
+def until(body, day):
+    """When a notice says it runs out, or 7 days after it was posted."""
+    m = re.search(r'in effect until[^.]{0,60}?((?:%s) \d{1,2}(?:, 20\d\d)?)' % MR, body); ds = dates(m[1], day.year) if m else []
+    if ds: return ds[0] if ds[0] >= day else ds[0].replace(year=day.year + 1)
+    return day + D.timedelta(days=7)
+def flood(posts, read, today):
+    """The newest notice decides. `read` fetches a notice's words."""
+    if not posts: return None
+    d, t, u = posts[0]; k = flood_kind(t)
+    if not k or (today - d).days > 45: return None
+    e = until(txt(re.sub(r'<(script|style).*?</\1>', ' ', read(u), flags=re.S)), d); return dict(k=k, d=d.isoformat(), until=e.isoformat(), u=u) if e >= today else None
+def low(posts, today):
+    d, t, u = posts[0]; m = re.search(r'level\s*(\d)', t, re.I); l = int(m[1]) if m and not re.search(r'normal|ends?\b|lifted', t, re.I) else 0
+    return dict(l=l, d=d.isoformat(), u=u) if l in (1, 2, 3) and (today - d).days <= 120 else None
+RANK = ('warning', 'watch', 'shore', 'outlook', 'safety')
+def creeks():
+    F = [flood(qc_posts(get(f'{QC}/news/{x}/')), get, TODAY) for x in ('flooding-alerts-prince-edward-county', 'flooding-alerts-bay-of-quinte-and-lake-ontario')]
+    return dict(at=Z(NOW), flood=min(filter(None, F), key=lambda x: RANK.index(x['k']), default=None), low=low(qc_posts(get(QC + '/news/low-water-alerts-prince-edward-county/')), TODAY))
 def roads():
     J = latest(); L = []
     for x in J:
@@ -196,7 +230,7 @@ def news():
     return sorted(out, key=lambda x: x['at'], reverse=True)[:5]
 if __name__ == '__main__':
     r = {'at': Z(NOW)}
-    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('water', water), ('burn', burn), ('ferry', ferry), ('hwy', hwy), ('bus', bus), ('news', news)):
+    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('water', water), ('burn', burn), ('ferry', ferry), ('hwy', hwy), ('bus', bus), ('news', news), ('qc', creeks)):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
     Path(sys.argv[1]).write_text(json.dumps(r, ensure_ascii=False, separators=(',', ':')))

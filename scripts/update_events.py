@@ -361,7 +361,7 @@ def main(hand, kept, out, how=''):
             e = json.loads(get(ADDED)); old['resident'] = dict(at=NOW.isoformat(timespec='minutes'), e=[dict(item('resident', r['t'], w, r['place'], r['addr'], 'Prince Edward County' if r['town'].startswith('Somewhere') else r['town'], r.get('link') or '', '', r['cost'], hint=r['cat']), d=clean(r['d']), m='' if r['cost'].strip().lower() == 'free' else clean(r['cost']), f=r['cost'].strip().lower() == 'free', by=r['org'], pc=r.get('pc') or {}) for r in e for w in r['when']]); print(f'Residents: {len(e)} events')
         except Exception as x: bad.append(f'Residents’ events ({str(x)[:90]})')
     D_, log = join(old, [dict(item('hand', h['t'], w, h.get('place', ''), h.get('addr', ''), h.get('town', ''), h.get('link', ''), h.get('d', ''), h.get('cost', '')), hint=h.get('cat', ''), src=h.get('src', 'hand')) for h in H for w in h['when']])
-    n = sum(len(e['when']) for e in D_['events'])
+    ice(D_); n = sum(len(e['when']) for e in D_['events'])
     if len(D_['events']) < 5: sys.exit(f'STOPPED: only {len(D_["events"])} events')
     for x in old['pages'].values():      # this file is public: people's email addresses and phone numbers are taken out
         for k in ('body', 'where'):
@@ -369,4 +369,17 @@ def main(hand, kept, out, how=''):
     kept.write_text(json.dumps(old, ensure_ascii=False, separators=(',', ':'))); Path(out).write_text(json.dumps(D_, ensure_ascii=False, separators=(',', ':')))
     print(f'{len(D_["events"])} events, {n} dates, last {max(w[0] for e in D_["events"] for w in e["when"])} | read {log["read"]} listings, joined {log["copies"]} copies, left out {log["away"]} outside the County or online')
     if bad: print('NOTE: ' + '; '.join(bad)); sys.exit(4 if len(bad) > len(SOURCES) / 2 else 3)
+def ice(D_, more='public/more.json'):
+    """The County's events calendar and its arena schedule sometimes disagree. The arena schedule wins, so both parts of the site say the same."""
+    try: I = json.loads(Path(more).read_text())['ice']
+    except Exception: return
+    R = {'wdcc': 'W', 'pecc': 'P'}
+    def ok(v, d, a, b):
+        if not I['a'] <= d <= I['b']: return True
+        if d in I['shut']: return False
+        L = I['days'].get(d); L = [x for x in I['week'][str((D.date.fromisoformat(d).weekday() + 1) % 7)] if d not in I['off'][x[0]]] if L is None else L
+        return any(x[0] == R[v] and x[1] == 'p' and x[2] == a for x in L)
+    for e in D_['events']:
+        if e['v'] in R and re.search(r'public skating', e['t'], re.I): e['when'] = [w for w in e['when'] if ok(e['v'], *w[:3])]
+    D_['events'] = [e for e in D_['events'] if e['when']]
 if __name__ == '__main__': main(*sys.argv[1:5])

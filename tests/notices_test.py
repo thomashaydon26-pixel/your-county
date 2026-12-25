@@ -47,4 +47,14 @@ R = lambda c: T.conditions([dict(RoadwayName='62', LocationDescription='From Cro
 check('highway conditions', [(R(c)['c'], R(c)['bad']) for c in (['Bare and dry road'], ['Bare and wet road', 'Partly ice covered'], ['Something New'])], [(['dry'], False), (['wet', 'some ice'], True), (['something new'], True)])
 E_ = lambda **k: T.incidents([{**dict(RoadwayName='Highway 62', Latitude=44.05, Longitude=-77.3, EventType='closures', IsFullClosure=True, Description='Closed at Crofton', StartDate=1, PlannedEndDate=None), **k}], T.NOW)
 check('highway closures, in the County only', [len(E_()), E_()[0]['k'], len(E_(RoadwayName='401')), len(E_(Latitude=44.5)), len(E_(PlannedEndDate=5)), len(E_(Latitude=None))], [1, 'Closed', 0, 0, 0, 0])
+import datetime as D_
+FK = [('WATERSHED CONDITIONS STATEMENT – WATER SAFETY ISSUED FOR THE QUINTE WATERSHED', 'safety'), ('QUINTE CONSERVATION REMOVES FLOOD WATCH DUE TO RECEDING WATER LEVELS', ''), ('QUINTE CONSERVATION EXTENDS FLOOD WATCH DUE TO WEEKEND RAINFALL', 'watch'), ('WATER CONDITIONS STATEMENT - FLOOD OUTLOOK DUE TO RAINFALL', 'outlook'),
+      ('FLOOD OUTLOOK REDUCED TO WATER SAFETY STATEMENT FOR INLAND LAKES', 'safety'), ('QUINTE CONSERVATION ISSUES SHORELINE CONDITIONS STATEMENT – STORM SURGE AND WAVES', 'shore'), ('QUINTE CONSERVATION ISSUES FLOOD WARNING', 'warning'), ('WINTER/SPRING CONDITIONS OUTLOOK', '')]
+check('creek and flood headlines', [T.flood_kind(t) for t, _ in FK], [k for _, k in FK])
+d = D_.date(2026, 12, 21); check('when a creek notice ends', [T.until('This message will be in effect until (or updated before) January 5, 2027', d).isoformat(), T.until('No date here', d).isoformat()], ['2027-01-05', '2026-12-28'])
+W_ = lambda t, day=d: (T.low([(day, t, 'u')], D_.date(2026, 12, 25)) or {}).get('l', 0)
+check('low water levels', [W_('QUINTE CONSERVATION DECLARES LEVEL 3 LOW WATER CONDITION'), W_('2025 - 08 -14 Level 1 - Low Water Condition'), W_('2026-01-15 Normal Water Condition'), W_('LEVEL 2 LOW WATER CONDITION', D_.date(2026, 6, 1))], [3, 1, 0, 0])
+check('an ended creek notice is not shown', T.flood([(d, 'FLOOD WATCH', 'u')], lambda u: 'in effect until December 23, 2026', D_.date(2026, 12, 25)), None)
+import update_rentals as RN
+check('rentals: address and licence only, inside the County', RN.rows({'features': [{'attributes': {'LicenceID': 'ST-1', 'StreetAdd': '12 Main St ', 'Status': 'Active', 'Owner': 'x'}, 'geometry': {'x': -77.1, 'y': 44.0}}, {'attributes': {'LicenceID': 'ST-2', 'StreetAdd': '5 Far Rd'}, 'geometry': {'x': -79, 'y': 44}}, {'attributes': {'LicenceID': 'ST-3', 'StreetAdd': '9 Elm St', 'Status': 'Expired'}, 'geometry': {'x': -77.1, 'y': 44}}]}), [['ST-1', '12 Main St', 44.0, -77.1]])
 print('All notices read correctly' if not bad else f'{bad} PROBLEMS'); sys.exit(bool(bad))

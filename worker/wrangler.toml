@@ -10,6 +10,8 @@ preview_urls = false
 SITE_URL = ""
 MAIL_FROM = ""
 REPO = ""
+WORKER_URL = ""       # this server's own address. The weekly email needs it
+LETTER_MAX = "70"     # most people on the weekly email. Resend's free plan sends 100 emails a day in all
 
 [triggers]
 crons = ["20 8 * * *"]
