@@ -100,41 +100,59 @@ function broutes(on){""", 1)
 
 MAIL = 'yourcommunitydashboard@gmail.com'
 def contact(swap, sub):
-    """The Contact Us page. The form sends through the event form's server once that is set up. Until then it fills in an email for the person to send."""
-    opt = lambda L: ''.join(f'<option>{x}</option>' for x in L)
-    html_ = ('''<div class="w" id="ctv" hidden><section><p class="ld">A local resident runs this site, so a reply can take a few days.</p>
-<form id="ctf" novalidate><fieldset><legend>What is it about?</legend><div class="op_" id="ctk"><button type="button" data-k="bug" aria-pressed="true">Report a bug</button><button type="button" data-k="wrong" aria-pressed="false">Something is wrong or out of date</button><button type="button" data-k="idea" aria-pressed="false">Suggest an idea</button><button type="button" data-k="other" aria-pressed="false">Something else</button></div></fieldset>
-<div id="ctpw"><label for="ct_p">Which page?</label><select id="ct_p"><option value="">Choose one, or skip</option>''' + opt(['My Street', 'Transit', 'Events', 'Politics', 'Safety', 'Community Support', 'The whole site']) + '''</select></div>
-<label for="ct_m" id="ctml">What went wrong?</label><small id="ctmh">Tell us what you tapped, what happened, and what you expected.</small><textarea id="ct_m" maxlength="2000" required aria-describedby="ctmh"></textarea>
-<label for="ct_e">Your email</label><small>Optional. Only if you want a reply.</small><input id="ct_e" type="email" inputmode="email" maxlength="120" autocomplete="email">
-<div class="vh_" aria-hidden="true"><label for="ct_x">Leave this empty</label><input id="ct_x" tabindex="-1" autocomplete="off"></div>
-<label class="ck" id="ctdw"><input type="checkbox" id="ct_d" checked><span>Include my device type, to help find the bug: <span id="ctd"></span></span></label>
-<p id="cter" role="alert"></p><button class="go_" id="cts">Send</button></form>
-<div id="cto_" hidden><h2 id="ctoh" tabindex="-1"></h2><p id="ctop"></p><div id="ctow"><label for="ct_c">Your message</label><textarea id="ct_c" readonly></textarea><div class="act"><a id="cta" href="mailto:MAIL_">Open my email app</a><button type="button" id="ctc">Copy the message</button></div></div><p><button type="button" class="lk" id="ctn">Write another message</button></p></div></section>
-<section><h2>Other Ways to Reach Us</h2><p>Email <a href="mailto:MAIL_">MAIL_</a>.</p></section>
-<section><h2>Is It for the County?</h2><p>We are not the County, so we can’t fix potholes, missed garbage or tax bills. Call the County at <a href="tel:6134762148">613-476-2148</a>, or <a href="https://www.thecounty.ca/customer-service/" target="_blank" rel="noopener">report a problem to the County</a>.</p><p>In an emergency, call <a href="tel:911">911</a>.</p></section></div>
-''').replace('MAIL_', MAIL)
+    """The Contact Us page, with the same parts and words as Your Belleville's. The report opens as an email in the person's own email app, so nothing is stored."""
+    html_ = '''<div class="w" id="ctv" hidden><section><h2>Report a Bug</h2><p>Something broken or wrong? Tell us and we’ll fix it.</p>
+<form id="ctf" novalidate><label for="ct_m">What went wrong?</label><textarea id="ct_m" maxlength="1000" aria-describedby="cter ctn" placeholder="Example: the bus map is blank"></textarea><p id="cter" role="alert"></p>
+<label for="ct_p">Where on the site?</label><select id="ct_p"><option>Not sure</option><option>My Street</option><option>Transit</option><option>Events</option><option>Politics</option><option>Safety</option><option>Community Support</option></select>
+<button class="go_">Write the email</button><p class="ctn_" id="ctn">This opens your email app with your report filled in, plus your device type to help us find the problem. Please leave out your home address.</p></form>
+<div id="cto_" role="status" hidden><p><b>Now press Send in your email app.</b></p><p>Did nothing open? Copy your report and email it to <a href="mailto:MAIL_">MAIL_</a></p><button id="ctc" type="button">Copy report</button></div></section>
+<div><section><h2>Questions and Ideas</h2><p>Email <a href="mailto:MAIL_?subject=Your%20County">MAIL_</a></p></section>
+<section><h2>County Services</h2><p>Missed garbage or a pothole? We’re not the County. Call them at <a href="tel:6134762148">613-476-2148</a></p></section></div></div>
+'''.replace('MAIL_', MAIL)
     swap('contact page', '<div class="w" id="gpv" hidden>', html_ + '<div class="w" id="gpv" hidden>', 1)
-    swap('contact styles', '</head>', '''<style>#ctv{padding-bottom:48px}#ctv section{max-width:640px;padding-top:28px}#ctv section>p{margin-top:6px}#ctv section>p a{overflow-wrap:anywhere;line-height:1.9}#ctv a[href^="tel"]{white-space:nowrap}#ctk{display:flex;flex-wrap:wrap;gap:8px}#ctk button{min-height:48px;padding:0 16px;border-radius:8px;border:1px solid var(--mute);background:none;color:var(--ink);font-weight:500;cursor:pointer}#ctk [aria-pressed=true]{background:var(--bay);color:#fff;border-color:var(--bay);font-weight:600}#ctk [aria-pressed=true]::before{content:"✓ "}#ctf[hidden],#cto_[hidden],#ctpw[hidden],#ctdw[hidden],#ctow[hidden]{display:none}#ctf fieldset{border:0;padding:0;margin:14px 0 0;min-width:0}#ctf legend{font-weight:600;font-size:18px;padding:0 0 6px}#ctf label,#ctow label{display:block;font-weight:600;margin-top:18px}#ctf small{display:block;color:var(--mute);font-size:15px}#ctf input:not([type=checkbox]),#ctf select,#ctv textarea{width:100%;min-height:48px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);padding:9px 12px;margin-top:6px;font:inherit;font-size:17px}#ctv textarea{min-height:150px;resize:vertical}#ctf .ck{display:flex;gap:10px;align-items:flex-start;font-weight:400;min-height:44px}#ctf .ck input{width:22px;height:22px;flex:none;margin:2px 0 0;accent-color:var(--link)}#cter{color:light-dark(#b0341a,#ff9d86);font-weight:600;margin-top:12px}#cter:empty{display:none}#ctf [aria-invalid=true]{border:2px solid var(--brick)}#ctf .go_{width:100%;min-height:50px;border:0;border-radius:8px;background:var(--brick);color:var(--on);font-weight:600;margin-top:14px;cursor:pointer;font-size:17px}#ctf .go_[disabled]{opacity:.6}#ctow .act{margin-top:12px}</style></head>''', 1)
+    swap('contact styles', '</head>', '''<style>#ctv{padding-bottom:48px}#ctv section{max-width:640px;padding-top:36px}#ctv h2{font-size:clamp(25px,3vw,32px);line-height:1.15;letter-spacing:-.01em;padding:0 0 6px}#ctv p a{overflow-wrap:anywhere;display:inline-block;padding:9px 0}#ctv a[href^="tel"]{white-space:nowrap}#ctf label{display:block;font-weight:600;margin-top:18px}#ctv :is(textarea,select){width:100%;min-height:48px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);padding:11px 12px;margin-top:6px;font:inherit;font-size:17px}#ctv textarea{min-height:120px;resize:vertical;display:block}#cter{color:light-dark(#b0341a,#ff9d86);font-weight:600;margin-top:8px}#cter:empty{display:none}#ctf .go_{width:auto;height:auto;flex:none;min-height:48px;padding:0 22px;border:0;border-radius:8px;background:var(--brick);color:var(--on);font-weight:600;margin-top:18px;cursor:pointer;font-size:17px}.ctn_{color:var(--mute);font-size:15px;margin-top:12px}#cto_{background:light-dark(#e3f0e4,#1d3a2a);border-radius:8px;padding:16px;margin-top:18px}#cto_[hidden]{display:none}#cto_ button{min-height:48px;padding:0 22px;border-radius:8px;border:1px solid var(--mute);background:none;color:inherit;font-weight:600;cursor:pointer;margin-top:6px}@media(min-width:901px){#ctv:not([hidden]){display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:0 64px}}</style></head>''', 1)
     swap('contact shows', "$('bhd').hidden=$('bpv').hidden=$('fb').hidden=!x_;", "$('ctv').hidden=view_!=='contact';if(view_!=='contact')ctl_=view_;$('bhd').hidden=$('bpv').hidden=$('fb').hidden=!x_;", 1)
     swap('contact opens', "else if(x_)buses();else if(l_)lend();", "else if(x_)buses();else if(view_==='contact')contact();else if(l_)lend();", 1); swap('contact header', "z_||l_||view_==='buses'", "z_||l_||view_==='buses'||view_==='contact'", 1)
     link = '<a href="/contact/">Contact us or report a bug</a>'; swap('contact links', link, link, 1)      # Your Belleville's footer has the same link, so this only checks it is still there
-    swap('is the server ready', "$('aeb').hidden=!o.open;", "$('aeb').hidden=!o.open;ctok=!!o.contact;", 1)
-    swap('contact code', "function swap(){const e_=", """/* Contact us. With the form server on, the message goes straight to the owner. Without it, or if it fails, the person's own email app sends it. */
-var ctl_='',ctok=false,ctkind='bug';
-const CTM='""" + MAIL + """',CTK={bug:['Bug report','What went wrong?','Tell us what you tapped, what happened, and what you expected.'],wrong:['Correction','What is wrong, and what should it say?','If you can, add a link that shows the right information.'],idea:['Idea','What is your idea?','What would make this site more useful to you?'],other:['Message','Your message','Please leave out private details, like health or account numbers.']},
- ctdev=()=>{const u=navigator.userAgent,b=/FBAN|FBAV/.test(u)?'Facebook app':/Instagram/.test(u)?'Instagram app':/Edg/.test(u)?'Edge':/SamsungBrowser/.test(u)?'Samsung Internet':/Firefox|FxiOS/.test(u)?'Firefox':/Chrome|CriOS/.test(u)?'Chrome':/Safari/.test(u)?'Safari':'Other browser',o=/iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Windows':/Mac OS/.test(u)?'Mac':'another device';return b+' on '+o+', '+innerWidth+' by '+innerHeight};
-function ctset(k){ctkind=k;for(const b of $('ctk').children)b.setAttribute('aria-pressed',b.dataset.k===k);$('ctml').textContent=CTK[k][1];$('ctmh').textContent=CTK[k][2];$('ctpw').hidden=k==='idea'||k==='other';$('ctdw').hidden=k!=='bug';$('cter').textContent=''}
-function contact(){$('h').textContent='Contact Us';$('ctd').textContent=ctdev()+'.';$('ctf').hidden=false;$('cto_').hidden=true;const n={home:'My Street',buses:'Transit',events:'Events',politics:'Politics',safety:'Safety'}[ctl_];if(n&&!$('ct_m').value)$('ct_p').value=n;ctset(ctkind)}
-$('ctk').onclick=e=>{const b=e.target.closest('button');if(b)ctset(b.dataset.k)};
-$('ctn').onclick=()=>{$('ct_m').value='';contact();$('ct_m').focus()};
-$('ctc').onclick=async()=>{const t=$('ct_c');try{await navigator.clipboard.writeText(t.value)}catch{t.focus();t.select();try{document.execCommand('copy')}catch{}}$('ctc').textContent='Copied';setTimeout(()=>$('ctc').textContent='Copy the message',2500)};
-$('ctf').onsubmit=async e=>{e.preventDefault();const bad=(i,m)=>{for(const x of['ct_m','ct_e'])$(x).removeAttribute('aria-invalid');if(i){$(i).setAttribute('aria-invalid','true');$(i).focus()}$('cter').textContent=m},m=$('ct_m').value.trim(),em=$('ct_e').value.trim(),k=ctkind,pg=$('ctpw').hidden?'':$('ct_p').value,dv=k==='bug'&&$('ct_d').checked?ctdev():'';
- if(m.length<5)return bad('ct_m','Write a few words so we know what to look at.');if(em&&!/^[^\\s@]+@[^\\s@]+\\.[a-z]{2,}$/i.test(em))return bad('ct_e','Check your email address, or leave it empty.');bad('','');
- const T=[m,pg&&'Page: '+pg,dv&&'Device: '+dv].filter(Boolean).join('\\n\\n'),done=(h,p,own)=>{$('ctoh').textContent=h;$('ctop').textContent=p;$('ctow').hidden=!own;$('ct_c').value='To: '+CTM+'\\n\\n'+T;$('ctf').hidden=true;$('cto_').hidden=false;$('ctoh').focus()};
- if(ctok&&aeurl){$('cts').disabled=true;$('cts').textContent='Sending…';let ok=false,why='';try{const x=await fetch(aeurl+'/contact',{method:'POST',headers:{'content-type':'text/plain'},body:JSON.stringify({k,m,page:pg,dev:dv,email:em,website2:$('ct_x').value}),signal:AbortSignal.timeout(2e4)}),j=await x.json().catch(()=>({}));ok=x.ok;if(x.status===400)why=j.error}catch{}$('cts').disabled=false;$('cts').textContent='Send';if(why)return bad('ct_m',why);if(ok){$('ct_m').value='';return done('Thanks. Your message was sent.',em?'We will reply to '+em+' if we need to.':'You did not leave an email, so we can’t reply, but we will read it.',false)}}
- const L='mailto:'+CTM+'?subject='+encodeURIComponent('Your County: '+CTK[k][0]+(pg?', '+pg:''))+'&body='+encodeURIComponent(T);$('cta').href=L;done('One more step','Your email app should open with your message in it. Press send there. If nothing opens, copy the message and email it to '+CTM+'.',true);try{location.href=L}catch{}};
+    swap('contact code', "function swap(){const e_=", """/* Contact us: the report opens in the person's own email app */
+var ctl_='';
+const CTM='""" + MAIL + """',ctrep=()=>`What went wrong:\\n${$('ct_m').value.trim()}\\n\\nWhere: ${$('ct_p').value}\\n\\nDevice: ${navigator.userAgent}\\nScreen: ${innerWidth} by ${innerHeight}`;
+/* start on the page they came from */
+function contact(){$('h').textContent='Contact Us';const n={home:'My Street',buses:'Transit',events:'Events',politics:'Politics',safety:'Safety',help:'Community Support'}[ctl_];if(n&&!$('ct_m').value)$('ct_p').value=n}
+$('ct_m').oninput=()=>{if($('ct_m').value.trim()){$('cter').textContent='';$('ct_m').removeAttribute('aria-invalid')}};
+$('ctf').onsubmit=e=>{e.preventDefault();if(!$('ct_m').value.trim()){$('cter').textContent='Please tell us what went wrong.';$('ct_m').setAttribute('aria-invalid','true');$('ct_m').focus();return}
+ $('cto_').hidden=false;$('ctc').textContent='Copy report';$('cto_').scrollIntoView({block:'nearest'});const a=document.createElement('a');a.href='mailto:'+CTM+'?subject='+encodeURIComponent('Your County bug report: '+$('ct_p').value)+'&body='+encodeURIComponent(ctrep());document.body.append(a);a.click();a.remove()};
+$('ctc').onclick=async()=>{const t='To: '+CTM+'\\n\\n'+ctrep();try{await navigator.clipboard.writeText(t);$('ctc').textContent='Copied'}catch{const x=document.createElement('textarea');x.value=t;x.setAttribute('aria-label','Your report');$('cto_').append(x);x.select();$('ctc').hidden=true}};
 function swap(){const e_=""", 1)
+
+def ideas(swap, sub):
+    """Improvements the owner chose from the review. Your Belleville does not have these."""
+    # the question sits above its own answer, and there is a way back to the others
+    swap('question with answer', "$('aa').innerHTML=`<h3>${esc(x.a)}</h3>", "$('aa').innerHTML=`<p class=\"aqh_\">${esc(x.q)}</p><h3>${esc(x.a)}</h3>", 1)
+    swap('another question', "$('aq').onclick=e=>", "$('aa').addEventListener('click',e=>{if(e.target.closest('.aqb_')){$('ask').scrollIntoView();$('aq').querySelector(`[data-q=\"${aqk}\"]`)?.focus({preventScroll:true})}});$('aq').onclick=e=>", 1)
+    sub('another question link', r"(rel=\"noopener\">\$\{esc\(l\)\}</a>`\)\.join\(''\)\}</p></details>)`;(\s*if\(scroll\)\{const b=\$\('aa'\))", lambda m: m[1] + '<button type="button" class="lk aqb_">Choose another question</button>`;' + m[2])
+    # Community Support: help choices first, the newsletter after them
+    sub('newsletter last', r'(<p class="sg">Get County news.*?</p>)(<h2 class="gt_">.*?</h2><div id="gpt"[^>]*></div>)', lambda m: m[2] + m[1])
+    # Safety on a computer: the list is close by, so the page stays still
+    swap('tile stays put', "if(sfk)$('sfh2').scrollIntoView({block:'start'})", "if(sfk&&innerWidth<=1000)$('sfh2').scrollIntoView({block:'start'})", 1)
+    # why a budget line moved a lot: written by hand from the budget book, in politics.json
+    swap('budget reasons', "return`<tr><th scope=\"row\">${esc(n)}</th>${bars(a,b,mx)}", "return`<tr><th scope=\"row\">${esc(n)}${B.why?.[n]?`<small class=\"why_\">${esc(B.why[n])}</small>`:''}</th>${bars(a,b,mx)}", 1)
+    # Transit: every stop in a list
+    swap('stop list', '<div id="bmi" aria-live="polite"></div>', '<div id="bstw"><label for="bst">Choose a stop</label><select id="bst"><option value="">Or tap one on the map</option></select></div><div id="bmi" aria-live="polite"></div>', 1)
+    swap('stop list filled', "function bdraw(){bln.clearLayers();", """function bstf(){const s=$('bst');if(s.length<2){const N=BD.stops.map((x,i)=>({i,n:x[2]})).filter(x=>BD.at[x.i].length).sort((a,b)=>a.n.localeCompare(b.n));s.innerHTML='<option value="">Or tap one on the map</option>'+N.map(x=>`<option value="${x.i}">${esc(x.n)}</option>`).join('')+'<option value="F">Glenora Ferry</option>'}s.value=bsel?.ferry?'F':bsel?.stop!=null?String(bsel.stop):''}
+$('bst').onchange=()=>{const v=$('bst').value;if(!BM)return;brt_='';btick.r='';if(v===''){bsel=null;bcity()}else if(v==='F'){bsel={ferry:1};BM.setView(FD_[0],13,{animate:false})}else{bsel={stop:+v};BM.setView([BD.stops[+v][0]/1e5,BD.stops[+v][1]/1e5],15,{animate:false})}bdraw();btick(1)};
+function bdraw(){bstf();bln.clearLayers();""", 1)
+    # maps on phones and tablets: one finger scrolls the page, two fingers move the map
+    swap('two fingers', "zoomSnap:.5,scrollWheelZoom:false})", "zoomSnap:.5,scrollWheelZoom:false,dragging:!TWO_})", 1)
+    swap('two fingers hint', "function base(id,minZ,ctr,z0){", """const TWO_=matchMedia('(hover:none) and (pointer:coarse)').matches;
+function two(M){const c=M.getContainer(),d=document.createElement('div');d.className='two_';d.textContent='Use two fingers to move the map';d.setAttribute('aria-hidden','true');c.append(d);let y=0,x=0,t;const off=()=>d.classList.remove('on');
+ c.addEventListener('touchstart',e=>{y=e.touches[0].clientY;x=e.touches[0].clientX;if(e.touches.length>1)off()},{passive:true});c.addEventListener('touchmove',e=>{if(e.touches.length>1)return off();if(Math.hypot(e.touches[0].clientX-x,e.touches[0].clientY-y)>12){d.classList.add('on');clearTimeout(t);t=setTimeout(off,1100)}},{passive:true})}
+function base(id,minZ,ctr,z0){""", 1)
+    swap('two fingers on', "M.attributionControl.setPrefix('')", "if(TWO_)two(M);M.attributionControl.setPrefix('')", 1)
+    swap('idea styles', '</head>', """<style>#aa .aqh_{color:var(--mute);font-weight:600;margin:0 0 4px}.aqb_{display:block}.why_{display:block;font-weight:400;font-size:14px;line-height:1.35;color:var(--mute);margin-top:2px;max-width:44ch}#gph .sg{margin-top:16px}
+#bstw{margin-bottom:12px}#bstw label{display:block;font-weight:600}#bst{width:100%;min-height:48px;margin-top:6px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);padding:9px 12px;font:inherit}@media(max-width:900px){#bstw{margin:12px 0 0}}
+.two_{position:absolute;inset:0;z-index:1000;display:grid;place-items:center;text-align:center;padding:20px;background:#0f2430a6;color:#fff;font-size:18px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}.two_.on{opacity:1}@media(prefers-reduced-motion:reduce){.two_{transition:none}}
+@media(min-width:1001px){#sfv>#sph:has(+#snt:not([hidden])){grid-column:1;grid-row:1}#sph:has(+#snt:not([hidden])) #spl{grid-template-columns:minmax(0,1fr)}#sfv>#sph:not([hidden])+#snt:not([hidden]){grid-column:2!important;grid-row:1}#sfv>#sph:not([hidden])+#snt:not([hidden])+section{grid-row:2}#sfv>#sph:not([hidden])+#snt:not([hidden])+section+section{grid-row:3/5!important}}</style></head>""", 1)
 
 def polish(swap, sub):
     """Faults found when the whole site was reviewed on phones, tablets and computers. Nothing here changes the look at normal text sizes."""
@@ -169,7 +187,7 @@ def polish(swap, sub):
     swap('large text', "function swap(){const e_=", "const bigt=()=>{const n=document.querySelector('.top nav'),c=document.body.classList;c.remove('bigt');if(n.scrollWidth>n.clientWidth+2||[...n.children].some(a=>a.getBoundingClientRect().right>innerWidth+1))c.add('bigt')};bigt();document.fonts?.ready.then(bigt);addEventListener('load',bigt);addEventListener('resize',bigt);\nfunction swap(){const e_=", 1)
     swap('polish styles', '</head>', """<style>.ky_{display:inline-flex;align-items:center;gap:7px;margin-right:16px}.ky_ i{width:14px;height:14px;border-radius:3px;flex:none}#h:focus{outline:0}
 .gq b{width:auto!important;min-width:52px}.dr .ti{width:32px;height:32px;border-radius:6px}.dr .ti svg{width:20px;height:20px}
-#ctf :is(input,textarea)[aria-invalid=true][id]{border:2px solid var(--brick)}
+#ctf textarea[aria-invalid=true][id]{border:2px solid var(--brick)}
 #sts .seat span{white-space:normal!important;overflow-wrap:anywhere}
 @media(min-width:701px) and (max-width:1000px){#spl li,#spl li.tap:not(.hp){grid-template-columns:minmax(0,1fr) 22px;gap:0 12px}#spl li:not(.hp) .sx,#spl li:not(.hp)>div:nth-child(2){grid-column:1}#spl li:not(.hp) .go2{grid-column:2;grid-row:1/3}}
 @media(max-width:700px){.od_>.lk.lk+.lk{margin-left:0}#sfw.chips{display:flex;flex-wrap:wrap}#sfw.chips button{flex:1 1 0;min-width:max-content}}
@@ -420,7 +438,7 @@ def build(h):
     swap('events heading, phone', 'on in Belleville', 'on in the County')
     swap('events heading', "+pl+' Belleville'", "+'in '+(area||'the County')", 1)
 
-    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub)
+    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub); ideas(swap, sub)
 
     # --- the private preview serves this page from a folder, not from the top of a website: load data beside the page, and leave the address alone
     swap('preview base', "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),", "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),PV_=!Object.values(PG).some(x=>x[0]===location.pathname.replace(/index\\.html$/,'').replace(/\\/?$/,'/')),BASE_=PV_?new URL('.',document.baseURI).href:'/',", 1)

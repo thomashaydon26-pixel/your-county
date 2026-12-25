@@ -9,7 +9,6 @@ preview_urls = false
 [vars]
 SITE_URL = ""
 MAIL_FROM = ""
-CONTACT_TO = "yourcommunitydashboard@gmail.com"      # where Contact Us messages go
 REPO = ""
 
 [triggers]

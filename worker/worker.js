@@ -1,23 +1,18 @@
-// Your County's only server: it takes in residents' events (/review), passes on messages from Contact Us, and counts visits without saying who anyone is (/stats).
+// Your County's only server: it takes in residents' events (/review) and counts visits without saying who anyone is (/stats).
 import { evInit, evTidy, evHandle, evList } from './events.js';
 import { stInit, stTidy, stAdd, stList, health } from './stats.js';
-import { ctOpen, ctSend } from './contact.js';
 import page from './review.html';
 import board from './stats.html';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 const same = async (a, b) => { const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), [x, y] = [await h(a), await h(b)]; let d = 0; for (let i = 0; i < 32; i++) d |= x[i] ^ y[i]; return !d; };
 
 export class Events {
-  constructor(state, env) { this.sql = state.storage.sql; this.env = env; this.day = ''; this.miss = new Map(); this.hits = 0; this.msgs = new Map(); evInit(this.sql); stInit(this.sql); }
+  constructor(state, env) { this.sql = state.storage.sql; this.env = env; this.day = ''; this.miss = new Map(); this.hits = 0; evInit(this.sql); stInit(this.sql); }
   async fetch(req) {
     const u = new URL(req.url), day = new Date().toISOString().slice(0, 10);
-    if (day !== this.day) { this.day = day; this.miss.clear(); this.msgs.clear(); this.hits = 0; evTidy(this.sql); stTidy(this.sql); }
+    if (day !== this.day) { this.day = day; this.miss.clear(); this.hits = 0; evTidy(this.sql); stTidy(this.sql); }
     if (u.pathname === '/tidy') return J({ ok: 1 });
     if (u.pathname === '/hit') return ++this.hits > 60000 ? J({ ok: 0 }, 429) : stAdd(this.sql, await req.text()) ? J({ ok: 1 }) : J({ ok: 0 }, 400);     // the limit keeps it inside the free plan
-    if (u.pathname === '/contact') {
-      const w = req.headers.get('x-from') || '', add = k => { const n = (this.msgs.get(k) || 0) + 1; this.msgs.set(k, n); return n; };      // counted in memory only, and cleared each day
-      const [status, o] = await ctSend(this.env, await req.text(), { me: add('p' + w), all: add('all') }); return J(o, status);
-    }
     if (u.pathname.startsWith('/ev/') && u.pathname !== '/ev/act') return evHandle(this, req, u);
     // the owner's part, after the password check. Ten wrong tries from one place pause that place until the next day.
     const key = (this.env.REVIEW_KEY || '').trim(), got = (req.headers.get('authorization') || '').replace(/^Bearer /, '').trim(), ip = req.headers.get('x-from') || '';
@@ -35,7 +30,7 @@ export default {
     const u = new URL(req.url), p = u.pathname, o = req.headers.get('origin') || '', box = env.EVENTS.get(env.EVENTS.idFromName('all'));
     const h = { 'x-base': u.origin, 'x-from': req.headers.get('cf-connecting-ip') || '', authorization: req.headers.get('authorization') || '' }, any = { 'access-control-allow-origin': '*' };
     const to = (path, init = {}) => box.fetch('https://x' + path + u.search, { ...init, headers: h });
-    if (p === '/event/open' && req.method === 'GET') { const r = await to('/ev/open'); return J({ ...await r.json(), contact: ctOpen(env) }, 200, any); }
+    if (p === '/event/open' && req.method === 'GET') { const r = await to('/ev/open'); return J(await r.json(), 200, any); }
     if (p === '/events/added.json' && req.method === 'GET') { const r = await to('/ev/added'); return J(await r.json(), 200, { ...any, 'cache-control': 'public, max-age=60' }); }
     const ours = () => { try { const s = new URL(env.SITE_URL).hostname.replace(/^www\./, ''), q = new URL(o); return q.protocol === 'https:' && q.hostname.replace(/^www\./, '') === s; } catch { return false; } };
     if (p === '/hit') {
@@ -44,13 +39,13 @@ export default {
       const r = await box.fetch('https://x/hit', { method: 'POST', body: b });                      // no internet address or password is passed on
       return new Response(null, { status: r.ok ? 204 : r.status, headers: { 'access-control-allow-origin': o, vary: 'origin' } });
     }
-    if (p === '/event' || p === '/contact') {
+    if (p === '/event') {
       if (!ours()) return new Response('Not allowed', { status: 403 });
       const cors = { 'access-control-allow-origin': o, vary: 'origin' };
       if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...cors, 'access-control-allow-headers': 'content-type', 'access-control-max-age': '86400' } });
       if (req.method !== 'POST') return new Response('Not allowed', { status: 405 });
       const b = await req.text(); if (b.length > 6000) return J({ error: 'That is too long.' }, 413, cors);
-      const r = await to(p === '/contact' ? p : '/ev/new', { method: 'POST', body: b }); return J(await r.json(), r.status, cors);
+      const r = await to('/ev/new', { method: 'POST', body: b }); return J(await r.json(), r.status, cors);
     }
     if (p === '/event/confirm' && req.method === 'GET') return to('/ev/confirm');
     if (p === '/event/remove' && ['GET', 'POST'].includes(req.method)) return to('/ev/remove', { method: req.method });

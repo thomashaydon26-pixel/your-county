@@ -29,7 +29,7 @@ def check(name, ok, got=''):
 
 def main():
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8801), Stand).serve_forever, daemon=True).start()
-    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'CONTACT_TO': 'owner@yourcounty.test', 'SITE_EVENTS': M + '/events.json'}
+    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'SITE_EVENTS': M + '/events.json'}
     cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
     w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
     try:
@@ -47,7 +47,7 @@ def run():
     ok = dict(t='Winter Craft Night', d='Bring a project and craft with neighbours. Supplies to share.', org='County Crafters', place='Picton Branch Library', addr='208 Picton Main St', town='Picton', cat='Clubs & social', cost='Free', link='', when=[[d, '18:00', '20:00']], name='Pat Example', email='pat@example.com', phone='(613) 555-0188', public=True, show={'on': True, 'email': True})
 
     print('The form opens and refuses bad entries')
-    s, t, _ = call('/event/open'); check('the form says it is open', s == 200 and json.loads(t) == {'open': True, 'waiting': 0, 'contact': True}, t)
+    s, t, _ = call('/event/open'); check('the form says it is open', s == 200 and json.loads(t) == {'open': True, 'waiting': 0}, t)
     for k, v, want in (('t', 'ab', 'event name'), ('phone', '123', '10-digit'), ('phone', '613-555-0100', '10-digit'), ('email', 'x', 'email'), ('public', False, 'open to the public'), ('town', 'Toronto', 'town'), ('town', 'Belleville', 'town'), ('cat', 'Nonsense', 'kind'),
                        ('when', [['2020-01-01', '10:00', None]], 'already passed'), ('when', [[(datetime.date.today() + datetime.timedelta(days=300)).isoformat(), '10:00', None]], 'six months'), ('when', [[d, '18:00', '17:00']], 'end time'), ('when', [[d, '10:00', None]] * 11, 'up to 10'), ('when', 'x', 'date'),
                        ('website2', 'x', 'went wrong'), ('name', 'aaaa', 'full name'), ('d', 'short', 'sentence'), ('org', '', 'organizing'), ('show', {'on': True}, 'which details'),
@@ -105,16 +105,6 @@ def run():
     check('refusing emails the reason', len(mails) == n + 1 and 'It reads as advertising' in mails[-1]['text'] and call('/events/added.json')[1] == '[]')
     check('one email address can send three a day', call('/event', {**ok, 't': 'A Third Night'})[0] == 200 and call('/event', {**ok, 't': 'A Fourth Night'})[0] == 429)
     check('one place can send five a day', call('/event', {**ok, 't': 'Fifth From Here', 'email': 'other@example.com'})[0] == 200 and call('/event', {**ok, 't': 'Sixth From Here', 'email': 'more@example.com'})[0] == 429)
-
-    print('Contact Us')
-    msg = dict(k='bug', m='The map is blank.\nI tapped Transit.', page='Transit', dev='Chrome on Android, 390 by 844', email='pat@example.com'); n = len(mails)
-    s, t, _ = call('/contact', msg); g = mails[-1] if len(mails) > n else {}
-    check('a message reaches the owner, ready to reply to', s == 200 and g.get('to') == ['owner@yourcounty.test'] and g.get('reply_to') == 'pat@example.com' and g['subject'] == 'Your County: Bug report, Transit' and 'The map is blank.\nI tapped Transit.' in g['text'] and 'Chrome on Android' in g['text'], (s, t, g))
-    s, t, _ = call('/contact', {**msg, 'email': '', 'k': 'nonsense', 'page': '<b>x</b>\r\nBcc: a@b.co'}); g = mails[-1]
-    check('no email is fine, and made-up choices are dropped', s == 200 and 'reply_to' not in g and g['subject'] == 'Your County: Message', g)
-    check('refuses an empty message, a bad email, robots and nonsense', [call('/contact', {**msg, **x})[0] for x in (dict(m='  '), dict(email='x@y'), dict(email='a@b.co,c@d.co'), dict(website2='x'))] + [call('/contact', raw=b'{x')[0], call('/contact', [1])[0], call('/contact', {**msg, 'm': 'x' * 7000})[0]] == [400] * 6 + [413])
-    check('refuses other websites', call('/contact', msg, {'origin': 'https://evil.example'})[0] == 403)
-    n = len(mails); check('stops after too many in a day', [call('/contact', msg)[0] for _ in range(3)][-1] == 429 and len(mails) == n, len(mails) - n)
 
     print('The visit counter')
     now = int(time.time() * 1000); hit = dict(i='abcdefghij1234', t=now, n=2, s='Facebook', g='', d='Phone', v=30, p={'My Street': 20, 'Community Support': 10, 'Made Up': 5}, a={'Opened an event|<b>Skate</b>': 1})
