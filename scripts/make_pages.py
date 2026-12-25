@@ -30,7 +30,7 @@ plain = {'events': f'<noscript><div class="w"><h2>Coming up in Prince Edward Cou
 name = json.dumps({'@context': 'https://schema.org', '@type': 'WebSite', 'name': 'Your County', 'url': SITE + '/', 'inLanguage': 'en-CA', 'description': pages['home'][3]}, ensure_ascii=False).replace('<', '\\u003c')
 for k, (path, _, title, about, h1) in pages.items():
     u = SITE + path; s = swap(base, r'<title>.*?</title>', f'<title>{q(title)}</title>'); s = swap(s, r'<meta name="description" content="[^"]*">', f'<meta name="description" content="{q(about)}">\n<link rel="canonical" href="{u}">')
-    s = swap(s, r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{q(title.split(" | ")[0])}">\n<meta property="og:url" content="{u}">'); s = swap(s, r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{q(about)}">')
+    s = swap(s, r'<meta property="og:title" content="[^"]*">', f'<meta property="og:title" content="{q(title.split(" | ")[0])}">\n<meta property="og:url" content="{u}">\n<meta property="og:image" content="{SITE}/share.png">\n<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta property="og:image:alt" content="Your County. What’s happening in Prince Edward County.">'); s = swap(s, r'<meta property="og:description" content="[^"]*">', f'<meta property="og:description" content="{q(about)}">')
     if k == 'home': s = swap(s, r'</head>', f'<script type="application/ld+json">{name}</script></head>')
     else: s = swap(s, r'<h1 id="h">.*?</h1>', f'<h1 id="h">{q(h1)}</h1>'); s = swap(s, r'<footer', plain.get(k, '') + '<footer')
     (P / path.strip('/')).mkdir(exist_ok=True); (P / path.strip('/') / 'index.html').write_text(s)
