@@ -50,6 +50,6 @@ CSS = ':root{color-scheme:light dark;--bg:#fff;--ink:#0f2430;--link:#0d5470}@med
 def small(title, head, body, extra=''):
     return f'<!DOCTYPE html><html lang="en-CA"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{title} | Your County</title>{extra}<link rel="icon" href="/favicon.svg"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600&display=swap"><style>{CSS}</style></head><body><header><a href="/">‹ Your County</a><h1>{head}</h1></header><main>{body}</main></body></html>'
 (P / 'privacy').mkdir(exist_ok=True); (P / 'privacy/index.html').write_text(small('Privacy', 'Privacy', ''.join(f'<h2>{h}</h2>' + ''.join(f'<p>{x}</p>' for x in ps) for h, ps in PRIVACY), f'<link rel="canonical" href="{SITE}/privacy/">'))
-NAV = dict(home='My Street', buses='Buses', events='Events', politics='Politics', safety='Safety', help='Community Support')
+NAV = dict(home='My Street', buses='Transit', events='Events', politics='Politics', safety='Safety', help='Community Support')
 (P / '404.html').write_text(small('Page Not Found', 'We could not find that page', '<p>The link may be old, or the address may have a typo. Try one of these.</p><ul>' + ''.join(f'<li><a href="{pages[k][0]}">{n}</a></li>' for k, n in NAV.items()) + '</ul>', '<meta name="robots" content="noindex">'))
 print('Made', ', '.join(v[0] for v in pages.values()), 'and the site map in site/')

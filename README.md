@@ -1,6 +1,6 @@
 # Your County
 
-A plain-language guide to Prince Edward County, Ontario: My Street, Buses, Events, Politics, Safety and Community Support. The sister site of Your Belleville.
+A plain-language guide to Prince Edward County, Ontario: My Street, Transit, Events, Politics, Safety and Community Support. The sister site of Your Belleville.
 
 ## What updates by itself
 

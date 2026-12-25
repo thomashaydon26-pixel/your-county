@@ -3,7 +3,7 @@ result never depends on another service being up. Also checks each page still op
 import json, mimetypes, os, re, sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-O = Path(__file__).resolve().parent.parent / 'site'; SITE = re.search(r'<loc>(https://[^/<]+)', (O / 'sitemap.xml').read_text())[1]; TABS = dict(nh='/', nb='/buses/', ne='/events/', np='/politics/', ny='/safety/', nz='/help/'); bad = []; gone = [None]
+O = Path(__file__).resolve().parent.parent / 'site'; SITE = re.search(r'<loc>(https://[^/<]+)', (O / 'sitemap.xml').read_text())[1]; TABS = dict(nh='/', nb='/transit/', ne='/events/', np='/politics/', ny='/safety/', nz='/help/'); bad = []; gone = [None]
 def route(r):
     u = r.request.url.split('?')[0].split('#')[0]
     if not u.startswith(SITE): return r.abort()
