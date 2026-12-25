@@ -4,11 +4,13 @@
   roads        road notices the County posts on its own website, while their dates still hold
   water        boil-water notices, repairs and flushing from the same County notices
   burn         what the fire department's burn permit page says about fires right now
+  ferry, hwy   Ontario 511: is the Glenora ferry running, and how the provincial highways in the County are. Needs a free key in
+               ONTARIO_511_KEY, which is kept as a GitHub secret and never in a file. Sailing times come from ontario.ca
   bus          Tri-Board's public notices page (school days)
   news         local newsroom feeds. Stories about crime, courts and deaths are left out
 Usage: python3 scripts/update_today.py public/today.json
 """
-import datetime as D, html, json, re, sys, urllib.request, xml.etree.ElementTree as X
+import datetime as D, html, json, os, re, sys, urllib.request, xml.etree.ElementTree as X
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -94,6 +96,68 @@ def burning(page, J, today):
     return k
 def burn():
     return dict(at=Z(NOW), k=burning(get('https://pec.burnpermits.com/'), latest(), TODAY))
+KEY = os.environ.get('ONTARIO_511_KEY', '').strip(); S511 = 'https://511on.ca/api/v2/get/'
+def on511(what):
+    if not KEY: raise RuntimeError('no 511 key set')
+    try: return json.loads(get(f'{S511}{what}?format=json&key={KEY}'))
+    except Exception as e: raise RuntimeError('511 did not answer: ' + type(e).__name__) from None      # the address holds the key, so it is never printed
+def sailings(page):
+    """'half' or 'quarter' (every 15 minutes, 10:15 am to 7:45 pm) only when the Province's page says exactly that. Otherwise '', and no times are shown."""
+    t = txt(re.sub(r'<script.*?</script>|<style.*?</style>', ' ', page, flags=re.S)); i = t.find('Glenora Ferry schedule'); t = t[i:i + 900].split('Contact information')[0] if i >= 0 else ''
+    if not re.search(r'06:00 to 01:15|6 a\.?m\.? to 1:15 a\.?m', t): return ''
+    if not re.search(r'Glenora (?:at|on) (?::00 and :30|the hour and (?:the )?half)', t, re.I) or not re.search(r'Adolphustown (?:at|on) (?::15 and :45|:45 and :15|(?:a )?quarter)', t, re.I): return ''
+    B = re.findall(r'[Bb]eginning (\w+ \d+)', t)
+    if len(B) > 1 or (B and dates(B[0], TODAY.year) and TODAY < dates(B[0], TODAY.year)[0] < TODAY + D.timedelta(days=60)): return ''      # it is announcing a change to come
+    if re.search(r'15.minute|every 15|10:15', t): return 'quarter' if re.search(r'10:15 ?a', t) and re.search(r'7:45 ?p', t) else ''
+    return 'half'
+FS = {'in service': 'on', 'in service off schedule': 'late', 'not in service': 'off'}
+def status511(L):
+    x = next(x for x in L if 'Glenora' in x['LocationDescription']); d = txt(x.get('Details'))
+    return dict(k=FS.get(str(x.get('Status')).strip().lower(), ''), x='' if d.lower() in ('', 'none') or re.search('regular service', d, re.I) else d[:240])
+def ferry_notices(J, today):
+    """Changes the County has posted for today or the next week."""
+    L = []
+    for x in J:
+        t = txt(x['title']['rendered']); day = D.date.fromisoformat(x['date'][:10])
+        if not re.search(r'glenora ferry', t, re.I) or re.search(r'returns? to|back in|resum', t, re.I): continue
+        ds = dates(t, day.year); a, b = (min(ds), max(ds)) if ds else (day, day)
+        if b >= today and a <= today + D.timedelta(days=7): L.append(dict(a=a.isoformat(), b=b.isoformat(), u=x['link']))
+    return sorted(L, key=lambda x: x['a'])
+def ferry():
+    o = dict(at=Z(NOW), k='', x='', s='', n=ferry_notices(latest(), TODAY))
+    try: o.update(status511(on511('ferryterminals')))
+    except Exception as e: print('  ferry status:', e)
+    try: o['s'] = sailings(get('https://www.ontario.ca/page/ferry-services'))
+    except Exception as e: print('  ferry times:', type(e).__name__)
+    return o
+
+# The provincial highways in the County, as 511 names them. County roads are not part of it.
+HWY = (('33', r'Glenora Ferry to Bloomfield', 'Highway 33, Glenora to Bloomfield'), ('62', r'Crofton to Bloomfield', 'Highway 62, Crofton to Bloomfield'), ('62', r'Belleville to Crofton', 'Highway 62, Belleville to Crofton'), ('49', r'Marysville to Tyendinaga', 'Highway 49, Skyway Bridge to Marysville'))
+SURE = {'bare and dry road': 'dry', 'bare and wet road': 'wet', 'partly snow covered': 'some snow', 'snow covered': 'snow covered', 'partly snow packed': 'some packed snow', 'snow packed': 'packed snow', 'partly ice covered': 'some ice', 'ice covered': 'ice covered'}
+def conditions(L):
+    o = []
+    for n, r_, w in HWY:
+        x = next((x for x in L if str(x['RoadwayName']).strip() == n and re.search(r_, x['LocationDescription'], re.I)), None)
+        if not x or not x.get('Condition'): continue
+        C = [str(c).strip().lower() for c in x['Condition']]; c = [SURE.get(c, c) for c in C]
+        o.append(dict(w=w, c=c, bad=any(k not in ('bare and dry road', 'bare and wet road') for k in C), v=str(x.get('Visibility') or '').lower(), d=str(x.get('Drifting') or '').lower() == 'yes', at=Z(D.datetime.fromtimestamp(int(x['LastUpdated']), D.timezone.utc))))
+    assert o, 'no County highway found'; return o
+def incidents(L, now):
+    """Crashes, closures and work on those highways, inside the County only."""
+    o = []
+    for x in L:
+        try: la, lo = float(x['Latitude']), float(x['Longitude'])
+        except (TypeError, ValueError): continue
+        n = re.sub(r'\D', '', str(x.get('RoadwayName')))
+        if n not in ('33', '49', '62') or not (43.80 <= la <= 44.17 and -77.70 <= lo <= -76.93): continue
+        if (x.get('PlannedEndDate') or 9e12) < now.timestamp() or (x.get('StartDate') or 0) > now.timestamp() + 7 * 86400: continue
+        o.append(dict(w='Highway ' + n, k='Closed' if x.get('IsFullClosure') else 'Crash or hazard' if x.get('EventType') == 'accidentsAndIncidents' else 'Road work', x=txt(x.get('Description'))[:200]))
+    return o
+def hwy():
+    c = conditions(on511('roadconditions')); w = []
+    try: w = incidents(on511('event') + on511('constructionprojects'), NOW)
+    except Exception as e: print('  highway events:', e); w = None
+    return dict(at=Z(NOW), c=c, w=w)
 def roads():
     J = latest(); L = []
     for x in J:
@@ -132,7 +196,7 @@ def news():
     return sorted(out, key=lambda x: x['at'], reverse=True)[:5]
 if __name__ == '__main__':
     r = {'at': Z(NOW)}
-    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('water', water), ('burn', burn), ('bus', bus), ('news', news)):
+    for n, f in (('weather', weather), ('wx', alerts), ('roads', roads), ('water', water), ('burn', burn), ('ferry', ferry), ('hwy', hwy), ('bus', bus), ('news', news)):
         try: r[n] = f()
         except Exception as e: r[n] = None; print('skipped', n, type(e).__name__, str(e)[:120])
     Path(sys.argv[1]).write_text(json.dumps(r, ensure_ascii=False, separators=(',', ':')))

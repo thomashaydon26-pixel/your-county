@@ -15,7 +15,9 @@ jobs:
       REPO: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git
     steps:
       - uses: actions/checkout@v7
-      - run: |
+      - env:
+          ONTARIO_511_KEY: ${{ secrets.ONTARIO_511_KEY }}      # ferry and highways. Without it, those parts say to check 511
+        run: |
           if git fetch -q --depth=1 origin today; then git show FETCH_HEAD:today.json > /tmp/before.json; fi
           python3 scripts/update_today.py /tmp/today.json
           python3 scripts/post.py keep /tmp/today.json /tmp/before.json
