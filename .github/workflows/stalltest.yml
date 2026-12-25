@@ -1,0 +1,23 @@
+name: Stall test
+on:
+  push:
+    branches: [stalltest]
+jobs:
+  t:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      matrix: {wait: [7, 240]}
+      fail-fast: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.13'}
+      - run: |
+          pip install -q playwright==1.63.0
+          WAIT=${{ matrix.wait }} bash scripts/get_browsers.sh
+          ls /tmp/chrome_only || true
+          python scripts/make_pages.py https://example.test https://example.test/today.json ""
+          if [ -f /tmp/chrome_only ]; then export CHROME=/usr/bin/google-chrome CHROME_ONLY=1; fi
+          python tests/site_test.py
+          sudo apt-get install -y -qq poppler-utils >/dev/null && echo "installer is free again"
