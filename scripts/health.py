@@ -36,7 +36,8 @@ def look(get=get, site=SITE, form=FORM):
     return bad, todo
 def main():
     bad, todo = look()
-    if bad: time.sleep(240); bad, todo = look()                 # a short blip stays quiet
+    for wait in (240, 720):                                     # a passing outage stays quiet
+        if bad: time.sleep(wait); bad, todo = look()
     print(json.dumps(dict(bad=bad, todo=todo), ensure_ascii=False, indent=1)); gh = lambda *a: S.run(['gh', *a, '-R', REPO], capture_output=True, text=True, check=True).stdout
     old = [i for i in json.loads(gh('issue', 'list', '--state', 'open', '--json', 'number,title,body')) if i['title'] == TITLE]
     if not bad and not todo:
