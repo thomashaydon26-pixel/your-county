@@ -65,3 +65,4 @@ for _d in _P['dev']:
     _c = spot(_d)
     if _c: _d['c'] = _c
 _f.write_text(json.dumps(_P, ensure_ascii=False, separators=(',', ':')))
+import runpy; runpy.run_path(str(Path(__file__).resolve().parent / 'make_compare.py'))      # adds the comparison and the road work

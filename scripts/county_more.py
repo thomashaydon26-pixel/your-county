@@ -18,6 +18,6 @@ def more(swap, sub):
     swap('guides in the footer', 'Contact us or report a bug</a></p>', 'Contact us or report a bug</a></p><p class="fg_"><a href="/beaches/">Beaches</a><a href="/farm-stands/">Farm stands</a><a href="/new/">New to the County</a></p>', 1)
     # big projects, after the budget
     swap('projects part', '<section id="politics-development"', '<section id="politics-projects" class="pg"><h2>What Council Promised</h2><p class="ld">The County’s big projects: what they were meant to cost, what they cost now, and when they are due. <span id="pjc"></span></p><div id="pjl"></div></section>\n<section id="politics-development"', 1)
-    swap('projects link', '<a href="#politics-development">What Could Get Built</a>', '<a href="#politics-projects">What Council Promised</a><a href="#politics-development">What Could Get Built</a>', 1); swap('projects fill', 'tmap();involved(t);', 'tmap();involved(t);projs();', 1)
+    swap('projects link', '<a href="#politics-development">What Could Get Built</a>', '<a href="#politics-projects">What Council Promised</a><a href="#politics-development">What Could Get Built</a>', 1); swap('projects fill', 'tcmp();involved(t);', 'tcmp();involved(t);projs();', 1)
     # the weekly email shows only when the server says it is ready, or in the private draft
     swap('weekly email ready', "$('aeb').hidden=!o.open;", "$('aeb').hidden=!o.open;$('wkl').hidden=!o.letter;", 1); swap('weekly email draft', "else if(PV_)$('aeb').hidden=false;", "else if(PV_)$('aeb').hidden=$('wkl').hidden=false;", 1)
