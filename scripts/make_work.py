@@ -30,7 +30,7 @@ def trace(p, q):
 flat = lambda L: [round(c * 1e5) for p in L for c in p]
 # title, last year of work, plain words, place: (from, to) along the road network, or one point
 LIST = [
- ('County Road 49 rebuild', 2028, 'Under way, from the north end of Picton to Northport Road. The target to finish is November 2028.', (at('Highway 49', 684), at('County Road 15', 3117)), 17.3),
+ ('County Road 49 rebuild', 2028, 'Under way, from the north end of Picton to Northport Road. The last layer of pavement is planned for spring 2027. The contract allows until November 2028.', (at('Highway 49', 684), at('County Road 15', 3117)), 17.3),
  ('Barker Street rebuild, Picton', 2027, 'Planned for spring to fall 2027, from Downes Avenue to Johnson Street. New road, sidewalks and pipes.', (at('Barker St', 1), at('Barker St', 46)), None),
  ('Bowery Street rebuild, Picton', 2027, 'Planned for 2027, from Barker Street to King Street. New road, sidewalks and pipes.', (at('Bowery St', 1), at('Bowery St', 62)), None),
  ('New long-term care home, Picton', 2027, 'Under construction. It will have 160 beds, up from 84, and is due to open in 2027.', (at('Highway 49', 603),), None),

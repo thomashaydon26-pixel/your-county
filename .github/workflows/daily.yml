@@ -49,6 +49,8 @@ jobs:
         run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL }}"
       - name: Check that water and burning notices are read correctly
         run: python tests/notices_test.py
+      - name: Check that event prices, days and places are read correctly
+        run: python tests/events_test.py
       - name: Check that broken sources never break the site
         run: python tests/broken_test.py /tmp/keep
       - name: Test the event form, visit counter and weekly email

@@ -42,7 +42,19 @@ def when(a, b=None, allday=False):
     return [a.date().isoformat(), a.strftime('%H:%M'), end]
 def price(s, text=''):
     s = clean(s); free = bool(re.search(r'\bfree\b|no charge|by donation|pay what you can', s + ' ' + text[:300], re.I)) and not re.search(r'\$\s?\d', s)
-    m = re.search(r'\$\s?\d+(\.\d\d)?', s); return free, ('' if free else (m[0].replace(' ', '') if m else ''))
+    m = re.search(r'(From )?\$\s?\d+(\.\d\d)?( deposit)?', s); return free, ('' if free else (re.sub(r'\$ ', '$', m[0]) if m else ''))
+def told(s):
+    """The price a write-up gives, when its own price box is empty. Deposits, gift cards and savings are not prices."""
+    s = clean(s); got = [(float(m[1].replace(',', '')), s[max(0, m.start() - 22):m.end() + 26].lower(), s[m.end():m.end() + 3]) for m in re.finditer(r'\$\s?(\d[\d,]*(?:\.\d\d)?)', s)]
+    dep = [n for n, c, _ in got if 'deposit' in c]; got = [(n, a) for n, c, a in got if n and not re.search(r'deposit|gift card|\boff\b|save|value|prize|raised|voucher|credit|budget|million|donat', c)]; say = lambda n: f'${n:.2f}'.replace('.00', '')
+    if got: low = min(n for n, _ in got); return say(low) if len({n for n, _ in got}) == 1 and not re.match(r'\s*\+', got[0][1]) else 'From ' + say(low)
+    return say(dep[0]) + ' deposit' if dep else ''
+NTH = {w: i for i, p in enumerate((('first', '1st'), ('second', '2nd'), ('third', '3rd'), ('fourth', '4th')), 1) for w in p} | {'last': -1}; WEEK = 'monday tuesday wednesday thursday friday saturday sunday'.split()
+def off_day(o):
+    """True when a write-up says 'every first Friday' and the listing's own date is some other day. The calendar's repeat is wrong, so the date is not shown."""
+    m = re.search(r'\b(?:every|each)\s+(?:month on the\s+)?(' + '|'.join(NTH) + r')\s+(' + '|'.join(WEEK) + r')s?\b(?!\s*(?:and|&|or)\b)', o['d'], re.I) or re.search(r'\b(' + '|'.join(NTH) + r')\s+(' + '|'.join(WEEK) + r')\s+of\s+(?:the|each|every)\s+month', o['d'], re.I)
+    if not m: return False
+    d = D.date.fromisoformat(o['w'][0]); n = NTH[m[1].lower()]; return d.weekday() != WEEK.index(m[2].lower()) or (n > 0 and (d.day - 1) // 7 + 1 != n) or (n < 0 and (d + D.timedelta(days=7)).month == d.month)
 def item(src, t, w, p='', s='', c='', u='', d='', cost='', lat=None, lon=None, hint='', fam=0, text=''):
     f, m = price(cost, clean(t) + ' ' + text); return dict(src=src, t=re.sub(r'\s+', ' ', re.sub(r'[\U0001F000-\U0001FAFF\u2600-\u27BF\uFE0F\u200D]', '', re.sub(r'^[^\w"“(]+', '', clean(t)))).strip(), w=w, p=clean(p), s=clean(s), c=clean(c), u=u, d=short(d), f=f, m=m, lat=lat, lon=lon, hint=hint, fam=fam)
 
@@ -73,7 +85,7 @@ PLACES = [('regent', 'The Regent Theatre', '', 'Picton', r'regent theatre|\bthe 
           ('standrew', 'St. Andrew’s Church', '', 'Picton', r'st\.? andrew'), ('tabor', 'Mount Tabor Playhouse', '', 'Milford', r'mount tabor|mt\.? tabor'), ('curl', 'Prince Edward Curling Club', '', 'Picton', r'curling club'),
           ('isaiah', 'Isaiah Tubbs Resort', '', 'West Lake', r'isaiah tubbs'), ('artsmain', 'Arts on Main Gallery', '', 'Picton', r'arts on main'), ('oeno', 'Oeno Gallery', '', 'Bloomfield', r'oeno gallery'),
           ('whm', 'Wellington Heritage Museum', '', 'Wellington', r'wellington heritage museum'), ('rose', 'Rose House Museum', '', 'Waupoos', r'rose house'), ('ath', 'Ameliasburgh Town Hall', '', 'Ameliasburgh', r'ameliasburgh town hall'),
-          ('wotl', 'Wellington on the Lake Community Centre', '', 'Wellington', r'wellington on the lake'), ('pelc', 'Prince Edward Learning Centre', '', 'Picton', r'learning centre'), ('andrew', 'The Andrew', '', 'Picton', r'\bthe andrew\b')]
+          ('wotl', 'Wellington on the Lake Community Centre', '', 'Wellington', r'wellington on the lake'), ('pelc', 'Prince Edward Learning Centre', '', 'Picton', r'learning centre'), ('hope', 'H.O.P.E. Centre', '46 King Street', 'Picton', r'\bh\.?o\.?p\.?e\.? centre'), ('andrew', 'The Andrew', '', 'Picton', r'\bthe andrew\b')]
 def named(text):
     """A hall, church, park or similar named in a write-up, such as 'Hillier Town Hall'."""
     m = re.search(r"\b((?:(?:St\.|[A-Z][\w’'&]+) ){1,4}(?:Town Hall|Community Hall|Hall|United Church|Church|Community Centre|Centre|Arena|Park|Legion|Museum|Fairgrounds|Conservation Area|Winery|Brewery|Brewing Company))\b", text)
@@ -98,8 +110,10 @@ def county():
             v = e.get('venue') if isinstance(e.get('venue'), dict) else {}; body = clean(e.get('description')); cats = ' '.join(clean(c.get('name')) for c in e.get('categories') or [])
             o = item('county', e['title'], when(e['start_date'], e['end_date'], e.get('all_day')), v.get('venue', ''), v.get('address', ''), v.get('city', ''), e.get('url', ''), body, e.get('cost', ''), v.get('geo_lat'), v.get('geo_lng'), hint=cats, text=body)
             if not o['p']:                                      # the County often leaves the place blank and names it in the text
-                o['p'] = next((n for _, n, _, _, r in PLACES if re.search(r, body + ' ' + o['t'], re.I)), '') or named(o['t'] + '. ' + body)
+                o['p'] = next((n for _, n, _, _, r in PLACES if re.search(r'\bat (?:the )?(?:' + r + ')', body, re.I)), '') or next((n for _, n, _, _, r in PLACES if re.search(r, body + ' ' + o['t'], re.I)), '') or named(o['t'] + '. ' + body)      # 'at the ...' beats a name mentioned in passing
                 o['c'] = o['c'] or town(o['p'], o['t']) or ''
+            m = re.search(r'\bfrom (\d{1,2}(?::\d\d)?\s*[ap]\.?m)\.?\s*(?:to|until|[–-])\s*(\d{1,2}(?::\d\d)?\s*[ap]\.?m)', body, re.I)      # the calendar rounds a start time that the text gives exactly
+            if m and len(re.findall(r'\d\s*[ap]\.?m', body, re.I)) == 2 and o['w'][1] and clock(m[2]) == o['w'][2] and 0 < abs(mins(clock(m[1])) - mins(o['w'][1])) <= 45: o['w'][1] = clock(m[1])
             out.append(o)
         if p >= j.get('total_pages', 1): break
         p += 1
@@ -136,7 +150,8 @@ def visit():
             for day in days:
                 if (r['slug'], day, w0[1]) in had: continue
                 had.add((r['slug'], day, w0[1]))
-                out.append(item('visit', r['name'], [day, w0[1], w0[2]], loc, '', '' if reg == 'The County' else reg, 'https://visitthecounty.com/events/' + r['slug'], r.get('short_description') or r.get('description'), '', float(xy[2]) if xy else None, float(xy[1]) if xy else None,
+                if off_day(dict(d=clean(r.get('description')), w=[day])): print('  Left out', day, clean(r['name']) + ': the write-up names another day'); continue
+                out.append(item('visit', r['name'], [day, w0[1], w0[2]], loc, '', '' if reg == 'The County' else reg, 'https://visitthecounty.com/events/' + r['slug'], r.get('short_description') or r.get('description'), 'Free' if re.search(r'\bFree\b', tags) else told(r.get('description')), float(xy[2]) if xy else None, float(xy[1]) if xy else None,
                                 hint=tags + (' run' if rr.get('freq') == 'DAILY' else ''), fam=1 if 'Family' in tags else 0, text=clean(r.get('description'))))
         if not d.get('next_page') or d['records'] and d['records'][-1]['start'][:10] > LAST: break
         p += 1
@@ -300,7 +315,7 @@ def same(a, b):
     if a['k'] == b['k'] in ('regent', 'tabor') and a['w'][1] and a['w'][1] == b['w'][1] and words(a['t']) & words(b['t']): return True    # one stage, one start time
     return alike(a['t'], b['t'])
 def join(got, hand):
-    occ = []; log = dict(read=0, away=0, copies=0)
+    occ = []; log = dict(read=0, away=0, copies=0); odd = {}
     # a film's run ends when the Regent says it does, whatever another site lists
     films = {}
     for o in got.get('regent', {}).get('e', []):
@@ -310,6 +325,8 @@ def join(got, hand):
         for o in (got.get(sid, {}).get('e', []) if sid != 'hand' else hand):
             log['read'] += 1
             if late(o): continue
+            if off_day(o): odd[(o['t'], o['src'])] = odd.get((o['t'], o['src']), 0) + 1; continue
+            if o['src'] != 'regent' and ' run' in o['hint'] + ' ' and re.search('regent', o['p'], re.I) and o['w'][1] and o['w'][2] and mins(o['w'][2]) - mins(o['w'][1]) > 240: o = dict(o, w=[o['w'][0], '', None], d='Showtimes change by day. Check the Regent’s site.')      # opening to closing, not one showing
             if not (TODAY <= o['w'][0] <= LAST) or not (4 < len(o['t']) < 120): continue
             if town(o['p'], o['s'], o['c']) == '' or re.search(r'\b(online|virtual|zoom|webinar)\b', o['t'], re.I) and not re.search(r'in.person', o['t'], re.I): log['away'] += 1; continue
             o = dict(o, also=[]); o['k'], o['v'] = place(o)
@@ -325,6 +342,7 @@ def join(got, hand):
             if not hit['w'][2] and o['w'][2] and hit['w'][1] == o['w'][1]: hit['w'] = o['w']
             if not hit['k'] and o['k']: hit['k'], hit['v'] = o['k'], o['v']
             hit['fam'] = hit['fam'] or o['fam']; hit['hint'] += ' ' + o['hint']
+    for (t, s), n in odd.items(): print(f'  Left out {n} dates of {t} ({NAMES[s]}): the write-up names another day')
     V = {}; E = {}
     for o in occ:
         k = o['k'] or 'tbc'; v = o['v'] or ['Place to be confirmed', '', 'Prince Edward County']

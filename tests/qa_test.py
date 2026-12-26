@@ -235,6 +235,12 @@ def H(ch, wk):
     ck('H3', '“Which bin?” finds everyday things and copes with odd typing', not any(BAD.search(v) for v in r.values()) and r['battery'] != r['zzzz'] and r['pizza'] != r['zzzz'] and not g.errors, (r, g.errors)); shut(g); bad = []
     for k in range(g.locator('#aq button').count()): g.locator('#aq button').nth(k).evaluate('e=>e.click()'); g.wait_for_timeout(120); t = g.inner_text('#aa'); (len(t) < 80 or BAD.search(t)) and bad.append((k, t[:60]))
     ck('H4', 'All eight “Ask” questions give an answer', g.locator('#aq button').count() == 8 and not bad and not g.errors, bad); g.context.close()
+    g = go(ch, '/help/'); g.locator('#gpt button').first.click(); g.wait_for_timeout(400); a1 = g.locator('#gpv').is_visible(); u1 = g.url; g.go_back(); g.wait_for_timeout(500); a2 = (g.url, g.locator('#gpv').is_visible(), g.locator('#gpt').is_visible())
+    ck('H8', 'Back closes a help topic first, and the topic is never in the address', a1 and 'help' in u1 and '#' not in u1 and a2 == (u1, False, True), (a1, u1, a2)); g.context.close()
+    g = go(ch, '/', wait=900); g.locator('#tdg button', has_text='Glenora Ferry').first.click(); g.wait_for_timeout(400); b1 = g.locator('#dlg').is_visible(); g.go_back(); g.wait_for_timeout(500); b2 = (g.locator('#dlg').is_visible(), g.url.split('/', 3)[3]); y0 = g.evaluate('history.length'); g.locator('#tdg button', has_text='Glenora Ferry').first.click(); g.wait_for_timeout(300); g.locator('#dlg [data-x]').first.click(); g.wait_for_timeout(500); b3 = (g.locator('#dlg').is_visible(), g.evaluate('history.state?.lay||0'))
+    g.evaluate("location.hash='events'"); g.evaluate("location.hash='all-events'"); g.wait_for_timeout(500); g.go_back(); g.wait_for_timeout(500); b4 = g.locator('#hh').is_visible()
+    ck('H9', 'Back closes an open window before it leaves the page, and moving between pages still works', b1 and b2 == (False, '') and b3 == (False, 0) and not g.errors, (b1, b2, b3, b4, g.errors)); g.context.close()
+    g = go(ch, wait=700, when='2027-01-11T09:00:00-05:00'); addr(g, '700 Highway 62'); p1 = g.inner_text('#hg'); addr2 = p1; g.context.close(); ck('H10', 'Highway 62 homes are told Ontario plows, not the County', 'Ontario Plows It' in p1 and 'The County goes by traffic' not in p1, p1[:300])
 
 def K(ch, wk):
     print('K. Everyone can use it'); src = AXE.read_text() if AXE.exists() else ''; worst = {}
