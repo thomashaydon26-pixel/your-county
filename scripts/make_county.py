@@ -41,6 +41,22 @@ FORM_TOWNS = ['Picton', 'Wellington', 'Bloomfield', 'Ameliasburgh', 'Allisonvill
 NAV = {'nh': 'home', 'nb': 'buses', 'ne': 'events', 'np': 'politics', 'ny': 'safety', 'nz': 'help'}
 NAV_NAMES = {}
 
+# Checked December 26, 2026 against thecounty.ca, belleville.ca, riderexpress.ca and flixbus.ca. No times are given for the long-distance buses, because they change often.
+def way(h, body, tags, links):
+    ul = '<ul>' + ''.join(f'<li>{x}</li>' for x in tags) + '</ul>' if tags else ''
+    return f'<div class="gc"><div><h3>{h}</h3>{body}{ul}</div><div class="bt">' + ''.join(f'<a class="{"cl" if u.startswith("tel:") else "wb"}" href="{u}"' + ('' if u.startswith('tel:') else ' target="_blank" rel="noopener"') + (f' aria-label="{a}"' if a else '') + f'>{x}</a>' for x, u, a in links) + '</div></div>'
+WAYS = '<section id="bwy"><h2 id="bwh" tabindex="-1">Other Ways to Get Around</h2>' + ''.join([
+    way('Rides on Demand', '<p>A $5 ride to anywhere in the County, however far you go. It helps if no bus stop is near you. Rides use spare seats, so you may need to be flexible about time, and they may not go door to door.</p>',
+        ['App: Mon to Fri, 6:15 am – 6 pm', 'By phone: call the day before', 'Anyone can use it'],
+        [('Call 613-392-9640', 'tel:6133929640', 'Call 613-392-9640, Rides on Demand'), ('App for iPhone', 'https://apps.apple.com/ca/app/rides-on-demand/id1538663146', ''), ('App for Android', 'https://play.google.com/store/apps/details?id=com.tripspark.passengerapp', '')]),
+    way('Specialized Transit', '<p>Door-to-door rides for people 55 and over, people with disabilities, and people without stable housing who are referred by a local agency. You need to register before your first ride.</p>',
+        ['From $5, more for longer trips', 'Book at least a day ahead', 'Medical trips come first'],
+        [('Call 613-392-9640', 'tel:6133929640', 'Call 613-392-9640, Specialized Transit'), ('Register online', 'https://www.thecounty.ca/specialized-transit-application/', 'Register online for Specialized Transit')]),
+    way('Trains and Long-Distance Buses', '<p>These leave from Belleville. None of them stop at the downtown terminal where the County bus arrives, and the County bus runs only on weekdays, except in summer.</p>'
+        '<p><b>VIA Rail, 250 Station Street.</b> From the terminal, take Belleville Transit Route 3A. Route 3C also goes there, but the long way around. You pay a separate fare. If the times don’t line up, call County Transit, as the bus may be able to drop you there.</p>'
+        '<p><b>Rider Express, Millennium Parkway.</b> Buses to Toronto, Kingston and Ottawa. Belleville Transit Route 7 goes there from the terminal. Check your ticket for the exact stop.</p>'
+        '<p><b>FlixBus, 298 North Front Street.</b> Buses to Toronto, Kingston and Ottawa. They stop in the Burger King parking lot. Belleville Transit Route 1 runs along North Front Street. Ask the driver for the closest stop.</p>', [],
+        [('VIA Rail', 'https://www.viarail.ca/en', 'VIA Rail trains'), ('Rider Express', 'https://www.riderexpress.ca/', 'Rider Express buses'), ('FlixBus', 'https://www.flixbus.ca/bus-routes/belleville-on-toronto-on', 'FlixBus buses'), ('Belleville Transit', 'https://www.belleville.ca/en/walk-ride-and-drive/transit.aspx', '')])]) + '</section>'
 def buses(swap, sub):
     """The Buses page: one County Transit loop, by the timetable. The bus has no public live feed."""
     CALL = '<a href="tel:6133929640">613-392-9640</a>'
@@ -181,6 +197,10 @@ addEventListener('popstate',()=>{if(BKs_){BKs_=0;return}if(BKf_){const f=BKf_;BK
     swap('back closes a window', "const sm=d.showModal.bind(d);d.showModal=()=>{sm();", "const sm=d.showModal.bind(d),cl_=()=>d.open&&d.close();d.addEventListener('close',()=>unlay(cl_));d.showModal=()=>{sm();if(!location.hash.startsWith('#event-'))lay(cl_);", 1)
     swap('back closes a help topic', "if(b){gk=b.dataset.g;helps(1)}};", "if(b){gk=b.dataset.g;helps(1);lay(hshut)}};const hshut=()=>{gk='';if(view_!=='help')return;helps();$('gpt').scrollIntoView({block:'center'})};", 1)
     swap('help tab closes a topic', "if(view_==='help'){gk='';helps();scrollTo(0,0)}", "if(view_==='help'){gk='';helps();unlay(hshut);scrollTo(0,0)}", 1)
+    swap('other ways to get around', '<a href="tel:6133929640">Call County Transit</a></div></div></div></div>', '<a href="tel:6133929640">Call County Transit</a></div></div></div>' + WAYS + '</div>', 1)
+    swap('on-demand pointer', """an on-demand ride is $5 on weekdays, when there’s room. <a href="https://www.thecounty.ca/public-and-specialized-transit/" target="_blank" rel="noopener">See how to book</a></p>""", '<a href="/transit/" id="bwl">see Rides on Demand</a></p>', 1)
+    swap('ways jump', "$('bma').textContent='Plan a trip in the Transit app';const nt", "$('bma').textContent='Plan a trip in the Transit app';$('bmn').onclick=e=>{if(e.target.id==='bwl'){e.preventDefault();$('bwy').scrollIntoView();$('bwh').focus({preventScroll:true})}};const nt", 1)
+    swap('ways spacing', '.gc h3{font-size:20px', '#bwy{margin-top:36px}#bwy h2{font-size:25px;line-height:1.2;letter-spacing:-.01em;padding-bottom:4px}#bwy .gc p+p{margin-top:10px}#bwy h2+.gc{border-top:0}.gc h3{font-size:20px', 1)
     swap('use my location', "const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;if(a[0]==='|'){$('ha').value=' '", """const b=e.target.closest('button');if(!b)return;if('loc'in b.dataset){const say=x=>$('hm').textContent=x;say('Finding the nearest address…');navigator.geolocation.getCurrentPosition(g=>{const p=[g.coords.latitude,g.coords.longitude],N=Object.keys(AD.a).flatMap(nums).map(x=>[dist(p,x.p),x]).sort((x,y)=>x[0]-y[0]).slice(0,3);if(N[0][0]>3000){$('hd').innerHTML='';say('You look to be outside the County. Type an address in Prince Edward County.');return $('ha').focus()}say('Tap the address closest to yours. Your location stays on this device.');$('hd').innerHTML=N.map(([,x])=>`<button type="button" data-a="${esc(x.n+' '+x.s)}">${esc(x.n+' '+x.s)}</button>`).join('');$('hd').querySelector('button').focus()},()=>{say('We could not get your location. Check the spelling of your street.');$('ha').focus()},{timeout:15000,maximumAge:6e5});return}const a=b.dataset.a;if(a[0]==='|'){$('ha').value=' '""", 1)
     swap('village street', "const s=Object.keys(AD.a).find(k=>cn(k)===cn(m[2]));return", "const K=Object.keys(AD.a),s=(V&&K.find(k=>cn(k)===cn(V+' '+m[2])))||K.find(k=>cn(k)===cn(m[2]));return", 1)
     swap('village list', " const st=Object.keys(AD.a).filter(k=>(' '+cn(k)).includes(' '+q))", " const V=($(I).value.match(VIL)||[])[1],VS=V&&Object.keys(AD.a).filter(k=>cn(k)===cn(V+' '+q)),st=VS?.length?VS:Object.keys(AD.a).filter(k=>(' '+cn(k)).includes(' '+q))", 1)

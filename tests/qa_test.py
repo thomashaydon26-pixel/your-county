@@ -146,6 +146,11 @@ def C(ch, wk):
     g = go(ch, '/transit/', when=WK + 'T12:00:00-05:00'); g.evaluate("document.querySelector('#bml [data-ferry]').click()"); g.wait_for_timeout(300); t = box(g) or g.inner_text('#bpv'); ck('C3', 'Ferry details open', len(t) > 80 and not BAD.search(t) and not g.errors, t[:200]); g.context.close()
     span = [D.date.fromisoformat(NOW) + D.timedelta(q) for q in range(1, 130)]; miss = [x.isoformat() for x in span if x < END and x.weekday() < 5 and x.isoformat() not in B_['day'] and x.isoformat() not in B_['off']]
     ck('C4', 'The timetable covers every weekday up to its end date, and no holidays', not miss and not set(B_['off']) & set(B_['day']), miss[:8])
+    out = {}
+    for lab, w in (('bus day', WK + 'T12:00:00-05:00'), ('Sunday', SU + 'T10:00:00-05:00'), ('timetable ended', '2027-09-15T12:00:00-04:00')):
+        g = go(ch, '/transit/', when=w); t = g.inner_text('#bwy'); L = g.evaluate("[...document.querySelectorAll('#bwy a')].map(a=>[a.innerText,a.href,a.getBoundingClientRect().height])"); out[lab] = all(x in t for x in ('Rides on Demand', 'Specialized Transit', 'VIA Rail', 'Rider Express', 'FlixBus')) and len(L) == 9 and all(h >= 43 and re.match('tel:|https://', u) for _, u, h in L) and g.evaluate(WIDE) <= 0 and not g.errors; g.context.close()
+    g = go(ch, '/transit/', when=WK + 'T12:00:00-05:00'); g.locator('#bmn summary').click(); g.locator('#bwl').click(); g.wait_for_timeout(500); out['jump link'] = g.evaluate("document.activeElement.id==='bwh'&&Math.abs(document.getElementById('bwy').getBoundingClientRect().top)<200&&!document.getElementById('bpv').hidden"); g.context.close()
+    ck('C5', 'Other ways to get around always show, with buttons big enough to tap', all(out.values()), out)
 
 def E_(ch, wk):
     print('E. Events'); E = J('events.json'); V = E['venues']; b = [e['id'] for e in E['events'] if e['v'] not in V or not e['t'].strip() or not e['when'] or any(not re.fullmatch(r'20\d\d-\d\d-\d\d', w[0]) or not re.fullmatch(r'(\d\d:\d\d)?', w[1] or '') or (w[2] and not re.fullmatch(r'\d\d:\d\d', w[2])) for w in e['when'])]
