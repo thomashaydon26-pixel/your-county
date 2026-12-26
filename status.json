@@ -1,0 +1,45 @@
+{
+ "jobs": {
+  "police.json": {
+   "name": "Police reports",
+   "good": "2026-12-26T19:44:35Z",
+   "tried": "2026-12-26T19:44:35Z",
+   "error": "",
+   "note": "",
+   "limit": 74
+  },
+  "bus.json": {
+   "name": "Bus timetable",
+   "good": "2026-12-26T19:44:35Z",
+   "tried": "2026-12-26T19:44:35Z",
+   "error": "",
+   "note": "",
+   "limit": 170
+  },
+  "events.json": {
+   "name": "Events",
+   "good": "2026-12-26T19:44:35Z",
+   "tried": "2026-12-26T19:44:35Z",
+   "error": "",
+   "note": "Last good copy used for Eventbrite (www.eventbrite.ca did not answer (curl: (22) The requested URL returned error: 405))",
+   "limit": 74
+  },
+  "council": {
+   "name": "Council papers",
+   "good": "2026-12-26T19:44:35Z",
+   "tried": "2026-12-26T19:44:35Z",
+   "error": "",
+   "note": "",
+   "limit": 0
+  },
+  "rentals.json": {
+   "good": "",
+   "name": "Licensed rentals",
+   "tried": "2026-12-26T19:44:35Z",
+   "error": "NOTE: The County’s rental map is not answering: Error invoking service",
+   "limit": 0
+  }
+ },
+ "at": "2026-12-26T19:44:35Z",
+ "hand": {}
+}
