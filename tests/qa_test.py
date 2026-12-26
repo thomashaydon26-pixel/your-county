@@ -128,7 +128,8 @@ def T(ch, wk):
     ck('T4', f'Skating times open for all {len(o)} days and match the arena schedule on closed days', len(o) > 5 and not bad and not g.errors, bad); g.context.close()
 
 def C(ch, wk):
-    print('C. Transit and ferry'); B_ = J('bus.json'); g = go(ch, '/transit/', when='2026-12-29T14:00:00-05:00'); n = g.locator('#brt button').count(); bad = []
+    print('C. Transit and ferry'); B_ = J('bus.json'); WK = min(d for d in B_['day'] if d > NOW); SU = next(x for x in ((D.date.fromisoformat(NOW) + D.timedelta(q)).isoformat() for q in range(1, 9)) if D.date.fromisoformat(x).weekday() == 6); END = D.date.fromisoformat(B_['end'])      # the next bus day and Sunday, so this never goes stale
+    g = go(ch, '/transit/', when=WK + 'T14:00:00-05:00'); n = g.locator('#brt button').count(); bad = []
     for i in range(n):
         g.locator('#brt button').nth(i).click(); g.wait_for_timeout(200); t = seen(g)
         if BAD.search(t) or g.errors: bad.append((i, g.errors, BAD.findall(t)))
@@ -137,14 +138,14 @@ def C(ch, wk):
         g.select_option('#bst', v); g.wait_for_timeout(50); t = g.inner_text('#bpv')
         if BAD.search(t) or len(t) < 20: bad.append((v, t[:80]))
     ck('C1', f'All {n} route buttons and all {len(m)} stops work', n == 4 and len(m) >= 15 and not bad and not g.errors, bad); g.context.close(); out = {}; bad = []
-    for lab, w, never in (('3 am', '2026-12-29T03:00:00-05:00', ''), ('Sunday', '2026-12-27T10:00:00-05:00', ''), ('Christmas Day', '2026-12-25T10:00:00-05:00', ''), ('New Year’s Day', '2027-01-01T10:00:00-05:00', ''), ('weekday noon', '2026-12-29T12:00:00-05:00', ''), ('after the timetable ends', '2027-09-15T12:00:00-04:00', '')):
+    for lab, w, never in (('3 am', WK + 'T03:00:00-05:00', ''), ('Sunday', SU + 'T10:00:00-05:00', ''), ('Christmas Day', '2026-12-25T10:00:00-05:00', ''), ('New Year’s Day', '2027-01-01T10:00:00-05:00', ''), ('weekday noon', WK + 'T12:00:00-05:00', ''), ('after the timetable ends', '2027-09-15T12:00:00-04:00', '')):
         g = go(ch, '/transit/', when=w); t = re.sub(r'\s+', ' ', g.inner_text('#bhd') + ' | ' + g.inner_text('#bpv')); out[lab] = t[:260]; k = g.evaluate("document.querySelectorAll('#bmap .bus,#bmap [class*=bus]').length")
         if g.errors or BAD.search(t) or lab.startswith('after') and ('should be' in t or not re.search('has ended|ended', t)): bad.append((lab, g.errors, t[:100]))
         g.context.close()
     ck('C2', 'Quiet times: night, Sunday, Christmas, New Year’s and an expired timetable', not bad, bad); [print('          ', k, '=>', v) for k, v in out.items()]
-    g = go(ch, '/transit/', when='2026-12-29T12:00:00-05:00'); g.evaluate("document.querySelector('#bml [data-ferry]').click()"); g.wait_for_timeout(300); t = box(g) or g.inner_text('#bpv'); ck('C3', 'Ferry details open', len(t) > 80 and not BAD.search(t) and not g.errors, t[:200]); g.context.close()
-    p = [x for x in B_['pats']]; k = B_['kinds'][1]; g = go(ch, '/transit/', when='2026-12-29T05:00:00-05:00'); first = {}
-    g.context.close(); ck('C4', 'The timetable covers every weekday up to its end date, and no holidays', all((D.date(2027, 1, 4) + D.timedelta(i)).isoformat() in B_['day'] or (D.date(2027, 1, 4) + D.timedelta(i)).weekday() > 4 or (D.date(2027, 1, 4) + D.timedelta(i)).isoformat() in B_['off'] for i in range(130)) and not set(B_['off']) & set(B_['day']), '')
+    g = go(ch, '/transit/', when=WK + 'T12:00:00-05:00'); g.evaluate("document.querySelector('#bml [data-ferry]').click()"); g.wait_for_timeout(300); t = box(g) or g.inner_text('#bpv'); ck('C3', 'Ferry details open', len(t) > 80 and not BAD.search(t) and not g.errors, t[:200]); g.context.close()
+    span = [D.date.fromisoformat(NOW) + D.timedelta(q) for q in range(1, 130)]; miss = [x.isoformat() for x in span if x < END and x.weekday() < 5 and x.isoformat() not in B_['day'] and x.isoformat() not in B_['off']]
+    ck('C4', 'The timetable covers every weekday up to its end date, and no holidays', not miss and not set(B_['off']) & set(B_['day']), miss[:8])
 
 def E_(ch, wk):
     print('E. Events'); E = J('events.json'); V = E['venues']; b = [e['id'] for e in E['events'] if e['v'] not in V or not e['t'].strip() or not e['when'] or any(not re.fullmatch(r'20\d\d-\d\d-\d\d', w[0]) or not re.fullmatch(r'(\d\d:\d\d)?', w[1] or '') or (w[2] and not re.fullmatch(r'\d\d:\d\d', w[2])) for w in e['when'])]
