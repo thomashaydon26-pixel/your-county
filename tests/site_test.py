@@ -20,7 +20,7 @@ def look(b, name, w, h, tabs=TABS):
             if len(x['t']) < 500: say('almost empty')
             if x['o'] > 0: say(f'{x["o"]}px too wide')
             m = re.search(r'.{0,40}(\bundefined\b|\bNaN\b|\[object Object\]).{0,40}', x['t']); m and say(m[0])
-            m = re.search(r'.{0,30}(Belleville Police|City of Belleville|Your Belleville|Belleville Transit(?! Terminal| Route|\s*$|\n)|Belleville Alerts|in Belleville\?).{0,30}', x['t']); m and say('Belleville wording: ' + m[0])
+            m = re.search(r'.{0,30}(Belleville Police|City of Belleville|Your Belleville(?!\s*Belleville, Ontario)|Belleville Transit(?! Terminal| Route|\s*$|\n)|Belleville Alerts|in Belleville\?).{0,30}', x['t']); m and say('Belleville wording: ' + m[0])
         g.close()
     c.close()
 with sync_playwright() as p:

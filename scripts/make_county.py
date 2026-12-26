@@ -368,6 +368,14 @@ TPOP.Burning=()=>{const k=bk_(),y=now()[0];pop({tag:'From Prince Edward County F
 GARBAGE = 'https://www.thecounty.ca/wp-content/uploads/2025/07/V1_DRAFT_PEC_CurbsideCollectionMap_2025.pdf'
 TRANSIT = 'https://www.thecounty.ca/public-and-specialized-transit/'
 
+NEAR_CSS = '.nb_{grid-column:1/-1;padding-bottom:20px;margin-bottom:18px;border-bottom:1px solid #ffffff2e}.nb_ h2{font-size:18px;font-weight:600;margin:0 0 10px}#nbs{display:flex;flex-wrap:wrap;gap:8px}#nbs a{display:flex;align-items:center;gap:12px;min-height:64px;padding:8px 18px 8px 8px;border:1px solid #ffffff70;border-radius:12px;color:inherit;text-decoration:none;font-size:15px;line-height:1.25}#nbs a:hover b{text-decoration:underline}#nbs b{display:block;font-size:17px;font-weight:600}#nbs img{border-radius:10px;flex:none;box-shadow:0 0 0 1px #ffffff40}@media(max-width:700px){#nbs a{width:100%}}'
+def nearby(swap, sub):
+    """Nearby Sites: our other sites, from data/sites.json. Add a site there with one line; "on": false keeps it hidden until it is live."""
+    L = [[x['name'], x['place'], x['url'], x['icon'], x['pages']] for x in json.loads((Path(__file__).resolve().parent.parent / 'data/sites.json').read_text()) if x['on']]
+    swap('nearby sites place', '<footer class="w">', '<footer class="w"><nav class="nb_" aria-label="Nearby Sites"><h2>Nearby Sites</h2><div id="nbs"></div></nav>', 1)
+    swap('nearby sites list', "function swap(){const e_=", "/* our other sites. Each opens on the page you are on, or its home page if it has no such page. Nothing about you is in the link */\nconst NBS=" + json.dumps(L, ensure_ascii=False) + ",nbs=()=>{$('nbs').innerHTML=NBS.map(([n,w,u,i,p])=>`<a href=\"${u}${p[view_]||'/'}\"><img src=\"${BASE_}${i}\" alt=\"\" width=\"48\" height=\"48\"><span><b>${n}</b>${w}</span></a>`).join('')};nbs();\nfunction swap(){nbs();const e_=", 1)
+    sub('street not here', r"say\('We could not find that street\. Check the spelling'\+\(D==='hd'&&navigator\.geolocation\?', or use your location\.':'\.'\)\);", lambda m: "say('We could not find that street in Prince Edward County. Check the spelling, or try a nearby site: ');NBS.forEach(([n,,u],i)=>{const a=document.createElement('a');a.href=u+'/';a.textContent=n;$(M).append(i?' or ':'',a)});$(M).append('.');")
+    swap('nearby sites styles', '</head>', '<style>' + NEAR_CSS + '#hm a{color:inherit;display:inline-block;padding:8px 0;margin:-8px 0}</style></head>', 1)
 def council(swap, sub):
     """The Politics page: same sections and look, County wards, and only the parts the County has facts for."""
     swap('council heading', "'What Belleville council is deciding'", "'What County council is deciding'", 1)
@@ -509,7 +517,7 @@ def build(h):
     swap('events heading, phone', 'on in Belleville', 'on in the County')
     swap('events heading', "+pl+' Belleville'", "+'in '+(area||'the County')", 1)
 
-    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub); ideas(swap, sub); county_more.more(swap, sub)
+    council(swap, sub); safety(swap, sub); buses(swap, sub); support(swap, sub); mystreet(swap, sub); contact(swap, sub); polish(swap, sub); ideas(swap, sub); county_more.more(swap, sub); nearby(swap, sub)
 
     # --- the private preview serves this page from a folder, not from the top of a website: load data beside the page, and leave the address alone
     swap('preview base', "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),", "<script>\n{const PG=JSON.parse(document.getElementById('pages').textContent),PV_=!Object.values(PG).some(x=>x[0]===location.pathname.replace(/index\\.html$/,'').replace(/\\/?$/,'/')),BASE_=PV_?new URL('.',document.baseURI).href:'/',", 1)

@@ -10,7 +10,7 @@ J = lambda n: json.loads((O / n).read_text()); res = []; pick = [a for a in sys.
 TABS = ('nh', 'nb', 'ne', 'np', 'ny', 'nz'); ALL = ('/', '/transit/', '/events/', '/politics/', '/safety/', '/help/', '/contact/', '/beaches/', '/farm-stands/', '/new/'); HOME = '44 Main St'
 NOW = os.environ.get('QA_NOW') or f'{D.datetime.now(D.timezone(D.timedelta(hours=-5))):%Y-%m-%d}'; DAY = NOW + 'T09:00:00-05:00'
 S = dict(open=False, sent=[], down=False, events=None, slow=0, today=None)
-BAD = re.compile(r'undefined|\bNaN\b|\[object|Invalid Date|\bnull\b|Infinity|\$-'); LEAK = re.compile(r'Belleville Police|City of Belleville|Your Belleville|Belleville Alerts|in Belleville\?|yourbelleville')
+BAD = re.compile(r'undefined|\bNaN\b|\[object|Invalid Date|\bnull\b|Infinity|\$-'); LEAK = re.compile(r'Belleville Police|City of Belleville|Your Belleville(?!\s*Belleville, Ontario)|Belleville Alerts|in Belleville\?|yourbelleville')
 WIDE = 'document.documentElement.scrollWidth-innerWidth'; SEEN = "[...document.querySelectorAll('header,body>.w:not(footer)')].filter(e=>!e.hidden).map(e=>e.innerText).join(' ')"
 def ck(i, name, ok, got=''):
     res.append(bool(ok)); print(('  ok    ' if ok else '  FAIL  ') + i + ' ' + name + ('' if ok else f'\n          -> {str(got)[:900]}'), flush=True)
@@ -203,6 +203,13 @@ def P(ch, wk):
     ck('P4', 'The tax estimator is the same for 250000 and $250,000 and survives odd input', out['250000'] == out['$250,000'] and re.search(r'\d', out['250000']) and not any(BAD.search(o) for o in out.values()) and out['0'] != out['250000'] and out['abc'] != out['250000'], out); bad = []; g.evaluate("document.querySelectorAll('#politics-votes details').forEach(d=>d.open=true)")
     for w in g.evaluate("[...document.getElementById('vw').options].map(o=>o.value).filter(Boolean)"):
         g.evaluate("w=>{const s=document.getElementById('vw');s.value=w;s.dispatchEvent(new Event('change',{bubbles:true}))}", w); g.wait_for_timeout(60); t = g.inner_text('#vn'); f = sum(w in v['f'] for v in Q['votes'] if v['f'] and v['a']); a_ = sum(w in v['a'] for v in Q['votes'] if v['f'] and v['a']); (f + a_ and not (re.search(rf'\b{f}\b', t) and re.search(rf'\b{a_}\b', t))) and bad.append((w, f, a_, t))
+    C_ = Q['compare']; near_ = lambda L: abs(sum(L) - 100) < .05; ck('P5a', 'The comparison data adds up to $100 for every place, with a reason for each line', near_(C_['v']) and all(near_(c['v']) and len(c['v']) == len(C_['rows']) for c in C_['cities']) and len(C_['why']) == len(C_['rows']) and all(any(w[0] in ('', c['name']) for w in x) for x in C_['why'] for c in C_['cities'])); bad = []
+    for w in (320, 390, 768, 1280):
+        x = go(ch, '/politics/', w=w, phone=w < 1000)
+        for i, c in enumerate(C_['cities']):
+            x.locator('#tcp button').nth(i).click(); r_ = x.evaluate("(()=>{const L=[...document.querySelectorAll('#tcl button')],s=k=>L.reduce((t,b)=>t+ +b.querySelectorAll('em')[k].textContent.slice(1),0);return[s(0),s(1),L.length,document.getElementById('tm').hidden,Math.min(...[...L,...document.querySelectorAll('#tcp button')].map(b=>b.getBoundingClientRect().height))]})()"); (r_[:4] != [100, 100, len(C_['rows']), True] or r_[4] < 44 or x.evaluate(WIDE) > 0) and bad.append((w, c['name'], r_))
+        x.locator('#tcp button').last.click(); (not x.is_visible('#tm') or x.locator('#sts .seat').count() != 14 or x.evaluate("document.getElementById('sts').classList.contains('sg_')") or x.errors) and bad.append((w, 'boxes or arc', x.errors)); x.context.close()
+    ck('P5b', 'Compare with: whole dollars add to 100, one city at a time, boxes come back, and council sits in its arc at every size', not bad, bad); bad = []
     ck('P5', 'Each councillor’s vote totals match the records', not bad, bad); g.evaluate("(s=>{s.value='';s.dispatchEvent(new Event('change',{bubbles:true}))})(document.getElementById('vw'))"); bad = []; cnt = {}
     for sel in ('#sts button', '#cc button', '#la button[data-la]', '#tm button[data-b]', '#dv button[data-i]', '#gi [data-inv]'):
         cnt[sel] = g.locator(sel).count()
@@ -248,6 +255,12 @@ def H(ch, wk):
     g = go(ch, wait=700, when='2027-01-11T09:00:00-05:00'); addr(g, '700 Highway 62'); p1 = g.inner_text('#hg'); addr2 = p1; g.context.close(); ck('H10', 'Highway 62 homes are told Ontario plows, not the County', 'Ontario Plows It' in p1 and 'The County goes by traffic' not in p1, p1[:300])
 
 def K(ch, wk):
+    bad = []; NS = [x for x in json.loads((O.parent / 'data/sites.json').read_text()) if x['on']]; VW = {'/': 'home', '/transit/': 'buses', '/farm-stands/': 'farms'}
+    for u in ALL + ('/privacy/', '/404.html'):
+        for w in (390, 1280):
+            g = go(ch, u, w=w, phone=w < 1000, wait=600); L_ = g.evaluate("[...document.querySelectorAll('#nbs a')].map(a=>[a.href,a.getBoundingClientRect().height,a.querySelector('img').naturalWidth>0])"); want = [x['url'] + x['pages'].get(VW.get(u, u.strip('/')), '/') for x in NS]
+            ([a[0] for a in L_] != want or any(a[1] < 64 or not a[2] for a in L_)) and bad.append((u, w, L_, want)); g.context.close()
+    ck('K0', 'Nearby Sites: on every page, opens the same page on the other site, and holds nothing about the person', not bad, bad)
     print('K. Everyone can use it'); src = AXE.read_text() if AXE.exists() else ''; worst = {}
     for dark in (False, True):
         for w, ph in ((390, True), (1280, False)):

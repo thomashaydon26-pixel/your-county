@@ -1,0 +1,4 @@
+[
+{"name": "Your Belleville", "place": "Belleville, Ontario", "url": "https://yourbelleville.ca", "icon": "near-belleville.svg", "on": true, "pages": {"buses": "/buses/", "events": "/events/", "politics": "/politics/", "safety": "/safety/", "help": "/help/", "contact": "/contact/", "privacy": "/privacy/"}},
+{"name": "Your Kingston", "place": "Kingston, Ontario", "url": "https://yourkingston.ca", "icon": "near-kingston.svg", "on": false, "pages": {"buses": "/buses/", "events": "/events/", "politics": "/politics/", "safety": "/safety/", "help": "/help/", "contact": "/contact/"}}
+]
