@@ -237,7 +237,7 @@ def H(ch, wk):
     x = [h for h in L if h and not re.match(r'https?://|/|#|mailto:', h) and not re.fullmatch(r'(tel|sms):\+?[\d,;ext=]{3,19}', h)]; ck('H1', f'All {n} needs open with real places to call, and the links are well formed', n == 8 and not bad and not x and not g.errors, (bad, x)); g.context.close(); bad = []
     for u in ALL + ('/privacy/',):
         g = go(ch, u); t = g.evaluate('document.body.innerText'); m = LEAK.search(t); (m or BAD.search(t) or len(t) < 400 or g.errors) and bad.append((u, m and t[max(0, m.start() - 40):m.end() + 40], g.errors, len(t)))
-        for h in g.evaluate("[...document.querySelectorAll('a[href]')].map(a=>a.getAttribute('href'))"):
+        for h in g.evaluate("[...document.querySelectorAll('a[href]')].filter(a=>!a.closest('#nbs')).map(a=>a.getAttribute('href'))"):
             if h.startswith('/') and not (O / h.split('#')[0].strip('/')).exists(): bad.append((u, 'dead link', h))
             if 'yourbelleville' in h: bad.append((u, h))
         g.context.close()

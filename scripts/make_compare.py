@@ -15,7 +15,7 @@ WHY = [[['', 'The County pays the OPP. Belleville and Kingston run their own pol
        [['', 'Both include the library.']],
        [['Belleville', 'Belleville pays Hastings County to run these.'], ['Kingston', 'Kingston runs its own.'], ['', 'The County pays a shared service and runs its own long-term care home.']],
        [['', 'The County counts insurance and savings for buildings here.'], ['Kingston', 'Kingston counts building savings with roads.']],
-       [['', 'The County counts community programs and communications here.'], ['Kingston', 'Kingston counts communications with City hall.']],
+       [['', 'The County counts community programs and communications here. By-law enforcement is here too, not with police.'], ['Kingston', 'Kingston counts communications with City hall.']],
        [['Belleville', 'Belleville’s includes storm drains.'], ['Kingston', 'Both include garbage and green bin pickup.']],
        [['Belleville', 'The County and Belleville pay for paramedics here.'], ['Kingston', 'The County pays for paramedics here. Kingston homes pay for them through a separate County of Frontenac charge.']]]
 # Add a city here: one line, thousands of dollars in the order of ROWS.
