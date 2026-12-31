@@ -31,7 +31,7 @@ def check(name, ok, got=''):
 
 def main():
     threading.Thread(target=http.server.ThreadingHTTPServer(('127.0.0.1', 8801), Stand).serve_forever, daemon=True).start()
-    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'WORKER_URL': U, 'LETTER_DATA': M, 'LETTER_TODAY': THU, 'LETTER_MAX': '2', 'SITE_EVENTS': M + '/events.json'}
+    keep = tempfile.mkdtemp(); V = {'REVIEW_KEY': KEY, 'RESEND_KEY': 'stand-in', 'SITE_URL': SITE, 'MAIL_FROM': 'Your County <events@yourcounty.test>', 'MAIL_URL': M + '/mail', 'WORKER_URL': U, 'LETTER_DATA': M, 'LETTER_TODAY': THU, 'LETTER_MAX': '2', 'OWNER_EMAIL': 'owner@yourcounty.test', 'SITE_EVENTS': M + '/events.json'}
     cmd = [*(['npx', '--yes', 'wrangler@4'] if not os.environ.get('WRANGLER') else [os.environ['WRANGLER']]), 'dev', '--local', '--test-scheduled', '--port', '8799', '--ip', '127.0.0.1', '--persist-to', keep, '--show-interactive-dev-session=false'] + [x for k, v in V.items() for x in ('--var', f'{k}:{v}')]
     w = subprocess.Popen(cmd, cwd=ROOT / 'worker', stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, start_new_session=True, env={**os.environ, 'WRANGLER_SEND_METRICS': 'false', 'CI': '1'})
     try:
@@ -60,7 +60,7 @@ def run():
     check('refuses a list instead of a form', call('/event', [1, 2])[0] == 400)
     check('refuses another website', call('/event', ok, {'origin': 'https://evil.example'})[0] == 403)
     check('refuses no website at all', call('/event', ok, {'origin': ''})[0] == 403)
-    check('nothing was emailed or stored by any of those', not mails and json.loads(call('/review/data', h=A)[1])['wait'] == [])
+    check('nothing was emailed or stored by any of those', not mails and json.loads(call('/stats/data', h=A)[1])['ev']['wait'] == [])
 
     print('Unsafe text is made harmless')
     bad = {**ok, 't': '<script>alert(1)</script>Robert"); DROP TABLE sub;--', 'd': '<img src=x onerror=alert(1)> A normal sentence about it. \u0000\u202e', 'org': '<b>Org</b> & "Sons"', 'place': "O'Neil <i>Hall</i>", 'name': 'Sam <svg/onload=alert(1)> Tester', 'email': 'hostile@example.com', 'show': {'on': True, 'name': True}}
@@ -69,11 +69,11 @@ def run():
     link = re.search(r'/event/confirm\?id=\w+&k=\w+', m['text'])[0]
     s, t, h = call(link); check('the confirm page has no working tags', s == 200 and not re.search(r'<(script|img|svg|b|i)\b', t.split('<body')[1]), t[-500:])
     check('the confirm page cannot be framed or load outside files', h.get('x-frame-options') == 'DENY' and "default-src 'none'" in h.get('content-security-policy', ''), h)
-    E = json.loads(call('/review/data', h=A)[1]); r = next(x for x in E['wait'] if x['who']['email'] == 'hostile@example.com')
+    E = json.loads(call('/stats/data', h=A)[1])['ev']; r = next(x for x in E['wait'] if x['who']['email'] == 'hostile@example.com')
     check('stored text has no angle brackets or control characters', not re.search(r'[<>\x00-\x1f\u202e]', json.dumps(r['ev'], ensure_ascii=False) + r['who']['name']), r)
     check('the database survived', json.loads(call('/event/open')[1])['waiting'] == 1)
     check('a made-up link does not confirm anything', 'did not work' in call('/event/confirm?id=' + r['id'] + "&k='%20OR%201=1--")[1] and 'did not work' in call("/event/confirm?id=x'%20OR%20'1'='1&k=x")[1])
-    call('/review/act', {'id': r['id'], 'do': 'refuse', 'why': 'Test'}, A)
+    call('/stats/event', {'id': r['id'], 'do': 'refuse', 'why': 'Test'}, A)
 
     print('A real event, start to finish')
     ok['d'] = ('Bring a project and craft with neighbours. ' * 20)[:480].strip() + ' The end.'
@@ -84,13 +84,14 @@ def run():
     check('confirming sends it for review', 'being reviewed' in call(link)[1] and json.loads(call('/event/open')[1])['waiting'] == 1)
     check('confirming twice does nothing new', 'Already confirmed' in call(link)[1] and json.loads(call('/event/open')[1])['waiting'] == 1)
     check('still not public while it waits', call('/events/added.json')[1] == '[]')
-    E = json.loads(call('/review/data', h=A)[1]); r = E['wait'][0]
+    check('the owner is emailed that one is waiting, with no contact details', mails[-1]['to'] == ['owner@yourcounty.test'] and '/stats' in mails[-1]['text'] and '555' not in mails[-1]['text'] and 'pat@' not in mails[-1]['text'], mails[-1:])
+    E = json.loads(call('/stats/data', h=A)[1])['ev']; r = E['wait'][0]; check('the dashboard says the form is open', E['open'] is True)
     check('the owner sees it with the contact details', r['ev']['t'] == 'Winter Craft Night' and r['who']['phone'] == '613-555-0188' and not any('new to the site' in x for x in r['rec']['why']), r)
-    check('approving needs the password', call('/review/act', {'id': r['id'], 'do': 'approve'}, {'origin': U})[0] == 401 and call('/review/act', {'id': r['id'], 'do': 'approve'}, {'authorization': 'Bearer wrong-wrong-1', 'origin': U})[0] == 401)
-    check('approving from another website is refused', call('/review/act', {'id': r['id'], 'do': 'approve'}, {**A, 'origin': 'https://evil.example'})[0] == 405)
+    check('approving needs the password', call('/stats/event', {'id': r['id'], 'do': 'approve'}, {'origin': U})[0] == 401 and call('/stats/event', {'id': r['id'], 'do': 'approve'}, {'authorization': 'Bearer wrong-wrong-1', 'origin': U})[0] == 401)
+    check('approving from another website is refused', call('/stats/event', {'id': r['id'], 'do': 'approve'}, {**A, 'origin': 'https://evil.example'})[0] == 405)
     check('still waiting after those tries', json.loads(call('/event/open')[1])['waiting'] == 1)
-    n = len(mails); check('the owner approves it', call('/review/act', {'id': r['id'], 'do': 'approve'}, A)[0] == 200)
-    L = json.loads(call('/events/added.json')[1]); check('now it is public', len(L) == 1 and L[0]['t'] == 'Winter Craft Night' and L[0]['org'] == 'County Crafters', L)
+    n = len(mails); check('the owner approves it, fixing the wording and the kind', call('/stats/event', {'id': r['id'], 'do': 'approve', 't': 'Winter Craft Evening<b>', 'd': 'x', 'cat': 'Art & film', 'place': ''}, A)[0] == 200)
+    L = json.loads(call('/events/added.json')[1]); check('now it is public', len(L) == 1 and L[0]['t'] == 'Winter Craft Evening b' and L[0]['cat'] == 'Art & film' and L[0]['place'] == 'Picton Branch Library' and L[0]['org'] == 'County Crafters', L)
     check('a long description comes through whole', L[0]['d'] == ok['d'] and len(ok['d']) > 450, (len(L[0]['d']), len(ok['d'])))
     check('only the contact detail they chose is public', L[0]['pc'] == {'email': 'pat@example.com'} and '555' not in json.dumps(L) and 'Pat Example' not in json.dumps(L), L)
     check('they are emailed, with a private link to take it down', len(mails) == n + 1 and '/event/remove?id=' in mails[-1]['text'], mails[-1:])
@@ -99,11 +100,14 @@ def run():
     check('opening the link only asks', 'Remove this event?' in call(rm)[1] and len(json.loads(call('/events/added.json')[1])) == 1)
     check('pressing the button removes it', 'is removed' in call(rm, m='POST', raw=b'')[1] and call('/events/added.json')[1] == '[]')
 
+    X = json.loads(call('/stats/export', h=A)[1])['events']; check('the owner can download every record, without the private link codes', len(X) >= 2 and not any({'tok', 'ip'} & set(x) for x in X) and call('/stats/export', h={'origin': U})[0] == 401, X[:1])
+    check('the old review address opens the dashboard', 'Events to Review' in call('/review')[1])
+
     print('The owner and the limits')
-    call('/event', {**ok, 't': 'Huge Mattress Sale', 'd': 'Everything must go, mattress sale all weekend long.', 'place': 'Sleep Store', 'addr': '1 Bell Blvd'})
-    call(re.search(r'/event/confirm\?id=\w+&k=\w+', mails[-1]['text'])[0]); r = json.loads(call('/review/data', h=A)[1])['wait'][0]
-    check('the owner is told what to look at', any('new to the site' in x for x in r['rec']['why']) and any('No link' in x for x in r['rec']['why']) and call('/events/added.json')[1] == '[]', r['rec'])
-    n = len(mails); call('/review/act', {'id': r['id'], 'do': 'refuse', 'why': 'It reads as advertising'}, A)
+    call('/event', {**ok, 'biz': True, 't': 'Huge Mattress Sale', 'd': 'Everything must go, mattress sale all weekend long.', 'place': 'Sleep Store', 'addr': '1 Bell Blvd'})
+    call(re.search(r'/event/confirm\?id=\w+&k=\w+', mails[-1]['text'])[0]); r = json.loads(call('/stats/data', h=A)[1])['ev']['wait'][0]
+    check('the owner sees that a business is holding it', r['ev']['biz'] is True); check('the owner is told what to look at', any('new to the site' in x for x in r['rec']['why']) and any('No link' in x for x in r['rec']['why']) and call('/events/added.json')[1] == '[]', r['rec'])
+    n = len(mails); call('/stats/event', {'id': r['id'], 'do': 'refuse', 'why': 'It reads as advertising'}, A)
     check('refusing emails the reason', len(mails) == n + 1 and 'It reads as advertising' in mails[-1]['text'] and call('/events/added.json')[1] == '[]')
     check('one email address can send three a day', call('/event', {**ok, 't': 'A Third Night'})[0] == 200 and call('/event', {**ok, 't': 'A Fourth Night'})[0] == 429)
     check('one place can send five a day', call('/event', {**ok, 't': 'Fifth From Here', 'email': 'other@example.com'})[0] == 200 and call('/event', {**ok, 't': 'Sixth From Here', 'email': 'more@example.com'})[0] == 429)
@@ -136,15 +140,15 @@ def run():
     check('the page itself holds no numbers', call('/stats')[0] == 200 and 'abcdefghij1234' not in call('/stats')[1])
 
     print('What the public can and cannot read')
-    for p in ('/review/data',):
+    for p in ('/stats/data',):
         check(f'{p} needs the password', call(p, h={'origin': U})[0] == 401 and call(p, h={'authorization': 'Bearer nope-nope-nope', 'origin': U})[0] == 401)
-    P = call('/events/added.json')[1] + call('/event/open')[1] + call('/review')[1]
+    P = call('/events/added.json')[1] + call('/event/open')[1] + call('/stats')[1]
     check('no public address shows anyone’s contact details', not re.search(r'example\.com|555-01|Pat Example|Sam ', P), P[:200])
-    check('the dashboard page cannot be framed', call('/review')[2].get('x-frame-options') == 'DENY')
+    check('the dashboard page cannot be framed', call('/stats')[2].get('x-frame-options') == 'DENY')
 
     print('Guessing the password')
-    call('/review/data', h=A)                                       # a right password clears earlier wrong ones
-    x = [call('/review/data', h={'authorization': f'Bearer guess-number-{i}', 'origin': U})[0] for i in range(12)]; check('ten wrong guesses lock the door', x[:10] == [401] * 10 and x[10:] == [429, 429], x)
-    check('and it stays locked, even for the right one', call('/review/data', h=A)[0] == 429)
+    call('/stats/data', h=A)                                       # a right password clears earlier wrong ones
+    x = [call('/stats/data', h={'authorization': f'Bearer guess-number-{i}', 'origin': U})[0] for i in range(12)]; check('ten wrong guesses lock the door', x[:10] == [401] * 10 and x[10:] == [429, 429], x)
+    check('and it stays locked, even for the right one', call('/stats/data', h=A)[0] == 429)
 
 if __name__ == '__main__': sys.exit(main())

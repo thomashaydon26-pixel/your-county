@@ -1,8 +1,8 @@
-// Your County's only server: it takes in residents' events (/review), sends the weekly email (/letter), and counts visits without saying who anyone is (/stats).
-import { evInit, evTidy, evHandle, evList } from './events.js';
+// Your County's only server: it takes in residents' events, sends the weekly email (/letter), and counts visits without saying who anyone is.
+// The owner sees both, and approves events, on one dashboard: /stats.
+import { evInit, evTidy, evHandle, evList, evAll, evOpen } from './events.js';
 import { stInit, stTidy, stAdd, stList, health } from './stats.js';
 import { leInit, leTidy, leHandle, leOpen } from './letter.js';
-import page from './review.html';
 import board from './stats.html';
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...h } });
 const same = async (a, b) => { const h = async s => new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s))), [x, y] = [await h(a), await h(b)]; let d = 0; for (let i = 0; i < 32; i++) d |= x[i] ^ y[i]; return !d; };
@@ -23,8 +23,9 @@ export class Events {
     if (!got || !await same(got, key)) { if (got && this.miss.size < 5000) this.miss.set(ip, (this.miss.get(ip) || 0) + 1); return J({ wrong: 1 }, 401); }
     this.miss.delete(ip);
     if (u.pathname === '/ev/act') return evHandle(this, req, u);
-    if (u.pathname === '/stats') return J(stList(this.sql, u.searchParams.get('days')));
-    return J(evList(this.sql));
+    if (u.pathname === '/stats') return J({ ...stList(this.sql, u.searchParams.get('days')), ev: { ...evList(this.sql), open: evOpen(this.env) } });
+    if (u.pathname === '/export') return J({ at: new Date().toISOString(), events: evAll(this.sql) });
+    return J({}, 404);
   }
 }
 export default {
@@ -53,13 +54,14 @@ export default {
     if (p === '/letter/stop' && ['GET', 'POST'].includes(req.method)) return to('/let/stop', { method: req.method });
     if (p === '/event/confirm' && req.method === 'GET') return to('/ev/confirm');
     if (p === '/event/remove' && ['GET', 'POST'].includes(req.method)) return to('/ev/remove', { method: req.method });
-    if (p === '/review/data' && req.method === 'GET') return to('/list');
-    if (p === '/review/act') {
+    if (p === '/stats/export' && req.method === 'GET') return to('/export');
+    if (p === '/stats/event') {                                   // approve, refuse or remove a resident's event
       if (req.method !== 'POST' || o && o !== u.origin) return new Response('Not allowed', { status: 405 });
-      const b = await req.text(); if (b.length > 2000) return J({}, 413); return to('/ev/act', { method: 'POST', body: b });
+      const b = await req.text(); if (b.length > 4000) return J({}, 413); return to('/ev/act', { method: 'POST', body: b });
     }
     if (p === '/stats/data' && req.method === 'GET') { const r = await to('/stats'); return r.ok ? J({ ...await r.json(), site: env.SITE_URL, health: await health(env.REPO) }) : r; }
-    if ((p === '/review' || p === '/stats') && req.method === 'GET') return new Response(p === '/stats' ? board : page, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';img-src data:;frame-ancestors 'none';base-uri 'none';form-action 'none'" } });
+    if (p === '/review') return Response.redirect(u.origin + '/stats', 302);      // the old address
+    if (p === '/stats' && req.method === 'GET') return new Response(board, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'x-robots-tag': 'noindex', 'x-frame-options': 'DENY', 'referrer-policy': 'no-referrer', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none';style-src 'unsafe-inline';script-src 'unsafe-inline';connect-src 'self';img-src data:;frame-ancestors 'none';base-uri 'none';form-action 'none'" } });
     return new Response('Your County', { status: 404 });
   },
   async scheduled(ev, env) { const box = env.EVENTS.get(env.EVENTS.idFromName('all')); await box.fetch('https://x/tidy'); await box.fetch('https://x/let/send', { headers: { 'x-base': env.WORKER_URL || '' } }); },      // once a day: old contact details go, and on Thursday the weekly email

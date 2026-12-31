@@ -27,8 +27,8 @@ The health check opens a GitHub issue, which emails the owner, when most of thes
 - **Community Support:** `public/help.json`. Re-check every number and hour at least every three months, then change `checked`
 - **Ice times, beaches, farm stands, big projects and the newcomer guide:** edit `scripts/make_more.py` and run it. The page parts are in `web/more*`
 - **Weekly email:** goes out on Thursday once the form's server is on. `LETTER_MAX` in `worker/wrangler.toml` is the most people it takes
-- **Events from residents:** approve or refuse them at `/review` on the form's address. You are emailed when one is waiting
-- **Visitor numbers:** `/stats` on the same address, with the same password
+- **Events from residents:** approve, fix the spelling of, or refuse them at the top of the dashboard, `/stats` on the form's address. You are emailed when one is waiting
+- **Visitor numbers:** on the same dashboard, below the events
 - **A wrong police report or event:** correct `police_kept.json` or `events_kept.json` on the `data` branch, not on `main`
 - **Design changes from Your Belleville:** `python3 scripts/make_county.py`
 

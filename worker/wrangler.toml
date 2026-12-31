@@ -4,14 +4,15 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 preview_urls = false
 
-# Fill these in at launch. The form stays closed while any is empty.
+# The form stays closed until the secrets below are in Cloudflare.
 # Secrets, typed straight into Cloudflare and never into a file or a chat: RESEND_KEY, REVIEW_KEY (10 or more characters), GH_TOKEN (optional).
 [vars]
-SITE_URL = ""
-MAIL_FROM = ""
-REPO = ""
-WORKER_URL = ""       # this server's own address. The weekly email needs it
+SITE_URL = "https://yourpec.ca"
+MAIL_FROM = "Your County <events@yourpec.ca>"
+REPO = "thomashaydon26-pixel/your-county"
+WORKER_URL = ""       # leave this empty: it keeps the weekly email switched off. This server's own address would open it
 LETTER_MAX = "70"     # most people on the weekly email. Resend's free plan sends 100 emails a day in all
+OWNER_EMAIL = "yourcommunitydashboard@gmail.com"   # told when an event is waiting
 
 [triggers]
 crons = ["20 8 * * *"]

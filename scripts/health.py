@@ -30,7 +30,7 @@ def look(get=get, site=SITE, form=FORM):
     test('Parts of Today', parts)
     def review():
         d = json.loads(get(form + '/event/open')); n = d['waiting']
-        if n: todo['Events to review'] = f"{n} event{'s are' if n > 1 else ' is'} waiting for you at {form}/review"
+        if n: todo['Events to review'] = f"{n} event{'s are' if n > 1 else ' is'} waiting for you at {form}/stats"
         return '' if d['open'] else 'The form is closed. One of its settings in Cloudflare is missing'
     if form: test('Add an Event', review)
     return bad, todo

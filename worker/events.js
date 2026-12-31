@@ -2,7 +2,7 @@
 // Contact details are kept privately so someone is answerable for each event. They are shown only if the person asks. No AI is used.
 // The form stays closed until all of these are set: RESEND_KEY and REVIEW_KEY (secrets), SITE_URL and MAIL_FROM (wrangler.toml).
 export const TOWNS = ['Picton', 'Wellington', 'Bloomfield', 'Ameliasburgh', 'Allisonville', 'Black River', 'Carrying Place', 'Cherry Valley', 'Consecon', 'Demorestville', 'Glenora', 'Hillier', 'Lake on the Mountain', 'Milford', 'Northport', 'Rednersville', 'Rossmore', 'South Bay', 'Waupoos', 'West Lake', 'Somewhere else in the County'];
-export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Other'];
+export const KINDS = ['Music & shows', 'Seasonal & markets', 'Sports', 'Kids & family', 'Art & film', 'Classes & talks', 'Clubs & social', 'Food & drink', 'Health & outdoors', 'Community & causes', 'Pets & animals', 'Other'];
 const J = (o, status = 200, h = {}) => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...h } });
 const clean = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
 const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -17,7 +17,7 @@ const whenText = w => w.map(([d, a, b]) => `${nice(d)}, ${hm(a)}${b ? ' to ' + h
 export function check(b, day = today()) {
   if (!b || typeof b !== 'object') return { error: 'Something went wrong. Please try again.' };
   if (b.website2) return { error: 'Something went wrong. Please try again.' };          // a hidden box that only robots fill in
-  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), when: [] };
+  const ev = { t: clean(b.t, 80), d: clean(b.d, 500), org: clean(b.org, 80), place: clean(b.place, 80), addr: clean(b.addr, 100), town: clean(b.town, 40), cat: clean(b.cat, 40), cost: clean(b.cost, 40), link: clean(b.link, 300), biz: b.biz === true, when: [] };
   const who = { name: clean(b.name, 60), email: clean(b.email, 120).toLowerCase(), phone: clean(b.phone, 30), show: { name: false, email: false, phone: false } };
   if (ev.t.length < 4) return { error: 'Add the event name.' };
   if (!Array.isArray(b.when) || !b.when.length || b.when.length > 10) return { error: 'Add the date and start time. You can add up to 10 dates.' };
@@ -76,11 +76,15 @@ export const pageOf = (env, title, body) => new Response(`<!DOCTYPE html><html l
 
 export const evInit = sql => sql.exec('CREATE TABLE IF NOT EXISTS sub(id TEXT PRIMARY KEY,t0 INTEGER,state TEXT,ev TEXT,who TEXT,tok TEXT,ip TEXT,rec TEXT,last TEXT,note TEXT)');
 // Old records are removed: unconfirmed after 2 days, refused after 30 days, everything else 30 days after the event's last date.
+export const evOpen = env => open(env);
 export const evTidy = sql => { const now = Math.floor(Date.now() / 1000); sql.exec("DELETE FROM sub WHERE (state='new' AND t0<?) OR (state IN('no','gone') AND t0<?) OR last<?", now - 2 * 86400, now - 30 * 86400, today(-30)); };
 const open = env => !!(env.RESEND_KEY && /^https:\/\//.test(env.SITE_URL || '') && env.MAIL_FROM && (env.REVIEW_KEY || '').trim().length >= 10);
 const rows = (sql, q, ...a) => [...sql.exec(q, ...a)].map(r => ({ ...r, ev: JSON.parse(r.ev), who: JSON.parse(r.who), rec: r.rec ? JSON.parse(r.rec) : null }));
 const pub = r => ({ id: 'res-' + r.id.slice(0, 10), t: r.ev.t, d: r.ev.d, cat: r.ev.cat, cost: r.ev.cost, place: r.ev.place, addr: r.ev.addr, town: r.ev.town, when: r.ev.when, link: r.ev.link, org: r.ev.org, pc: Object.fromEntries(Object.entries(r.who.show).filter(x => x[1]).map(([k]) => [k, r.who[k]])) });
 export const evList = sql => ({ wait: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='wait' ORDER BY t0"), live: rows(sql, "SELECT id,t0,ev,who,rec FROM sub WHERE state='live' AND last>=? ORDER BY last", today()) });
+
+// The owner's own copy of every record, for safekeeping. The codes in people's private links are left out.
+export const evAll = sql => rows(sql, 'SELECT id,t0,state,ev,who,rec,last,note FROM sub ORDER BY t0');
 
 // Runs inside the small private database. `me` is that object.
 export async function evHandle(me, req, u) {
@@ -106,6 +110,7 @@ export async function evHandle(me, req, u) {
     if (r.state !== 'new') return pageOf(env, 'Already confirmed', `<p>${r.state === 'live' ? 'Your event is listed.' : r.state === 'wait' ? 'Your event is waiting to be reviewed. We will email you.' : 'This event is not listed.'}</p>`);
     const rec = await judge(env, r.ev);
     sql.exec("UPDATE sub SET state='wait',rec=? WHERE id=?", JSON.stringify(rec), r.id); await start(env, 'health.yml');
+    if (env.OWNER_EMAIL) try { await mail(env, env.OWNER_EMAIL, `Event to review: ${r.ev.t}`, [`“${r.ev.t}” is waiting for you. ${whenText(r.ev.when)}, at ${r.ev.place}.`, ['Open my dashboard', base + '/stats'], 'It is not on the site until you approve it.']); } catch { }     // the dashboard still shows it if this email fails
     return pageOf(env, 'Thanks. Your event is being reviewed', `<p>“${esc(r.ev.t)}” will be checked by a person before it is listed. We will email you either way, usually within a day or two.</p>`);
   }
   if (p === '/ev/remove') {
@@ -116,7 +121,10 @@ export async function evHandle(me, req, u) {
   if (p === '/ev/act') {                                          // the owner's decision, from the dashboard
     let b; try { b = JSON.parse(await req.text()); } catch { return J({}, 400); }
     const r = rows(sql, 'SELECT * FROM sub WHERE id=?', String(b.id || ''))[0]; if (!r) return J({ error: 'Not found' }, 404);
-    if (b.do === 'approve' && r.state === 'wait') { sql.exec("UPDATE sub SET state='live' WHERE id=?", r.id); await done(sql, env, r, 'live', '', base); }
+    if (b.do === 'approve' && r.state === 'wait') {                 // the owner may fix the wording and the kind first
+      if (KINDS.includes(b.cat)) r.ev.cat = b.cat;
+      for (const [k, n, min] of [['t', 80, 4], ['d', 500, 10], ['place', 80, 2]]) { const x = clean(b[k], n); if (x.length >= min) r.ev[k] = x; }
+      sql.exec("UPDATE sub SET state='live',ev=? WHERE id=?", JSON.stringify(r.ev), r.id); await done(sql, env, r, 'live', '', base); }
     else if (b.do === 'refuse' && r.state === 'wait') { sql.exec("UPDATE sub SET state='no',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'no', clean(b.why, 200), base); }
     else if (b.do === 'remove' && r.state === 'live') { sql.exec("UPDATE sub SET state='gone',t0=?,note=? WHERE id=?", now, clean(b.why, 200), r.id); await done(sql, env, r, 'gone', clean(b.why, 200), base); }
     else return J({ error: 'Nothing to do' }, 409);

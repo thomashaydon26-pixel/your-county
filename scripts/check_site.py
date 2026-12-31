@@ -8,7 +8,7 @@ for f in 'addr ask bins bus config crime days events help labels map near notice
     try: J[f] = json.loads((P / f'{f}.json').read_text())
     except Exception as x: bad.append(f'{f}.json: {x}')
 if not bad:
-    E = J['events']; KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Other'.split('|')
+    E = J['events']; KINDS = 'Music & shows|Seasonal & markets|Sports|Kids & family|Art & film|Classes & talks|Clubs & social|Food & drink|Health & outdoors|Community & causes|Pets & animals|Other'.split('|')
     need(len(J['addr']['a']) > 300, 'too few streets with addresses'); need(len(E['events']) >= 20, 'too few events')
     need(all(e['v'] in E['venues'] and e['when'] and all(re.fullmatch(r'\d{4}-\d\d-\d\d', w[0]) and re.fullmatch(r'(\d\d:\d\d)?', w[1]) for w in e['when']) for e in E['events']), 'an event is missing its place or date')
     odd = {e['cat'] for e in E['events']} - set(KINDS); need(not odd, f'an event has an unknown kind: {odd}'); need(len({e['id'] for e in E['events']}) == len(E['events']), 'two events share an id')
