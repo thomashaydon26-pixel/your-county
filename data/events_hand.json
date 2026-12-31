@@ -531,6 +531,11 @@
     "2027-01-29",
     "18:00",
     null
+   ],
+   [
+    "2027-03-05",
+    "18:00",
+    null
    ]
   ],
   "d": "Four courses by the fire, with seatings at 6 pm and 7:30 pm that need a reservation.",
@@ -572,5 +577,77 @@
   "d": "",
   "cost": "",
   "cat": "Art & film"
+ },
+ {
+  "place": "Parsons Brewing",
+  "addr": "876 County Road 49",
+  "town": "Picton",
+  "src": "eventbrite",
+  "link": "https://www.eventbrite.com/e/next-stop-comedy-at-parsons-brewery-picton-on-tickets-2005515472766",
+  "t": "Next Stop Comedy at Parsons Brewing",
+  "when": [
+   [
+    "2027-01-29",
+    "19:00",
+    "20:30"
+   ]
+  ],
+  "d": "An evening of stand-up from touring comedians.",
+  "cost": "$42.40",
+  "cat": "Music & shows"
+ },
+ {
+  "place": "The Waring House",
+  "addr": "395 County Road 1",
+  "town": "Picton",
+  "src": "eventbrite",
+  "link": "https://www.eventbrite.ca/e/nola-extreme-band-at-the-waring-house-tickets-2007731709590",
+  "t": "NOLA ExTreme Band at The Waring House",
+  "when": [
+   [
+    "2027-02-06",
+    "19:00",
+    "23:00"
+   ]
+  ],
+  "d": "A Mardi Gras night of New Orleans music, with doors at 7 pm and the show at 8.",
+  "cost": "$60.34",
+  "cat": "Music & shows"
+ },
+ {
+  "place": "Sophiasburgh Town Hall",
+  "addr": "2771 County Road 5",
+  "town": "Demorestville",
+  "src": "eventbrite",
+  "link": "https://www.eventbrite.ca/e/community-meal-tickets-2007557124401",
+  "t": "Community Meal at Sophiasburgh Town Hall",
+  "when": [
+   [
+    "2027-02-07",
+    "12:00",
+    "13:30"
+   ]
+  ],
+  "d": "Homemade soup and fresh buns from the County Food Hub, so bring your own bowl, spoon and mug.",
+  "cost": "Free",
+  "cat": "Community & causes"
+ },
+ {
+  "place": "Josh’s Diner",
+  "addr": "2544 County Road 64",
+  "town": "Carrying Place",
+  "src": "eventbrite",
+  "link": "https://www.eventbrite.com/e/next-stop-comedy-at-joshs-diner-carrying-place-on-tickets-2006134701897",
+  "t": "Next Stop Comedy at Josh’s Diner",
+  "when": [
+   [
+    "2027-03-12",
+    "19:00",
+    "20:30"
+   ]
+  ],
+  "d": "Stand-up from touring comedians, with tickets priced in US dollars.",
+  "cost": "US$27.86",
+  "cat": "Music & shows"
  }
 ]

@@ -18,7 +18,7 @@ No AI is used, so nothing here costs money to run.
 
 The health check opens a GitHub issue, which emails the owner, when most of these are due.
 
-- **Dukes games, Base31 series, The Royal, The Eddie, one-off classes** (check The Eddie's Fondue Fridays past January, and The Royal's after April 14)**:** `data/events_hand.json`
+- **Dukes games, Base31 series, The Royal, The Eddie, one-off classes** (check The Eddie's Fondue Fridays between January 29 and March 5, and after, and The Royal's after April 14)**:** `data/events_hand.json`
 - **New recorded votes:** they wait in `council_new.json` on the `data` branch. To show one, copy it into `data/votes_read.json`, add a plain title to `data/votes_words.json`, then run `python3 scripts/make_council.py`
 - **Garbage days, holiday hours, council facts, budget, crime score:** the matching file in `data/` or `public/`
 - **Road and building projects on My Street:** the list in `scripts/make_work.py`
