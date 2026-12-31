@@ -1082,7 +1082,7 @@ $('nrm').onclick=()=>{hall=!hall;dash()};
 const PX=null;
 let PQs=[],pqi=0,PT={},PV={};try{const o=JSON.parse(localStorage.getItem('ab-polls')||'{}');if(o&&typeof o==='object')PV=o}catch{}
 const pqv=q=>PD.votes.find(v=>v.d===q.d&&v.n===q.n);
-async function polls(){if(!aeurl||!isP)return;if(!PQs.length)try{const[Q,T]=await Promise.all([get('polls.json'),fetch(aeurl+'/poll/all').then(r=>r.ok?r.json():Promise.reject()),PD||gpol().then(p=>{PD??=p})]);PQs=Q.filter(pqv);PT=T.t;pqo=true}catch{PQs=[];return}if(!PQs.length)return;pqi=Math.max(0,PQs.findIndex(q=>!(q.id in PV)));$('politics-poll').hidden=$('pqj').hidden=!PX&&!pqo;ppaint()}
+async function polls(){if(!PX||!aeurl||!isP)return;if(!PQs.length)try{const[Q,T]=await Promise.all([get('polls.json'),fetch(aeurl+'/poll/all').then(r=>r.ok?r.json():Promise.reject()),PD||gpol().then(p=>{PD??=p})]);PQs=Q.filter(pqv);PT=T.t;pqo=true}catch{PQs=[];return}if(!PQs.length)return;pqi=Math.max(0,PQs.findIndex(q=>!(q.id in PV)));$('politics-poll').hidden=$('pqj').hidden=!PX&&!pqo;ppaint()}
 let pqo=false;
 function ppaint(bad){const q=PQs[pqi],v=pqv(q),me=PV[q.id],done=q.id in PV,all=PQs.every(x=>x.id in PV),N=a=>a.map(k=>[...CO,...OLD].find(x=>x[0]===k)?.[0]||k).map(esc).join(', ')||'No one',nav=`${pqi?'<button type="button" data-g="-1">Back</button>':''}${pqi<PQs.length-1?`<button type="button" data-g="1">${done?'Next question':'Skip'}</button>`:''}`;
  let h=`<div class="pqq"><div><small>${pqi+1} of ${PQs.length} · ${esc(v.t)}</small><h3>${esc(q.q)}</h3><p>${esc(q.x)}</p></div>`;

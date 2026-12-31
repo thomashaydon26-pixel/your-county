@@ -12,4 +12,14 @@ u.LAST = '2099-12-31'; u.get = lambda url: '<script id="__NEXT_DATA__">' + json.
 ck('A run that ends at midnight does not take in the next day', [o['w'][0] for o in u.visit()], ['2099-03-13', '2099-03-14'])
 u.get = lambda url: '<article class="eventlist-event eventlist-event--upcoming"><a href="/events/duo" class="eventlist-title-link">A Winter Concert.</a><time class="event-date" datetime="2099-03-07"></time><time class="event-time-localized-start" datetime="x">2:30 p.m.</time><time class="event-time-localized-end" datetime="x">12:15 a.m.</time><div class="eventlist-description">Tickets $30 at the door.</div></article>'
 o = u.andrew()[0]; ck('The Andrew: name, date, times and price', (o['t'], o['w'], o['m']), ('A Winter Concert', ['2099-03-07', '14:30', '00:15'], '$30'))
+B_ = [dict(id=1, title='Uncorked: A Wine Education Series', slug='uncorked', startDateTime='2099-01-28T22:30:00.000Z', endDateTime='2099-04-22T23:30:00.000Z'), dict(id=2, title='Winter Talks', slug='winter-talks', startDateTime='2099-01-28T22:30:00.000Z', endDateTime='2099-04-22T23:30:00.000Z')]
+u.get = lambda url: 'self.__next_f.push([1,"' + json.dumps(json.dumps(B_))[1:-1] + '"])'; u.HANDMADE[:] = [dict(t='Uncorked: Wine, Simplified', link='https://www.base31.ca/district/events/uncorked')]
+import contextlib, io, health
+with contextlib.redirect_stdout(io.StringIO()) as said: u.base31()
+ck('Base31: only a series that is not listed yet asks for its dates', [x.split(': ', 1)[1] for x in said.getvalue().splitlines()], ['Winter Talks'])
+def told(note):
+    now = health.NOW().isoformat(); st = dict(at=now, hand={}, jobs=dict(e=dict(name='Events', good=now, error='', note=note, limit=74))); td = {k: dict(at=now) for k in health.PARTS} | dict(at=now, news=[])
+    return health.look(lambda a: json.dumps(st if 'status' in a else td), '', '')
+ck('A blocked source stays quiet', told('Last good copy used for Eventbrite (www.eventbrite.ca did not answer (curl: (22) error: 405))'), ({}, {}))
+ck('but never hides a job to do', told('Last good copy used for Eventbrite (www.eventbrite.ca did not answer). New Base31 series, add its dates by hand: Winter Talks'), ({}, {'Events': 'New Base31 series, add its dates by hand: Winter Talks'}))
 print('All event rules read correctly' if not bad else f'{len(bad)} FAILED'); sys.exit(bool(bad))

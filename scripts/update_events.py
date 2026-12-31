@@ -240,7 +240,7 @@ def base31():
     for o in got.values():
         a, b = o['startDateTime'], o.get('endDateTime') or o['startDateTime']
         if local(b) - local(a) > D.timedelta(hours=20):
-            if not any(alike(clean(o['title']), h['t']) for h in HANDMADE) and 'art-walk' not in o['slug']: print('  Base31 series, dates to check by hand:', clean(o['title']))
+            if not any(alike(clean(o['title']), h['t']) or h.get('link', '').rstrip('/').endswith('/' + o['slug']) for h in HANDMADE) and 'art-walk' not in o['slug']: print('  Base31 series, dates to check by hand:', clean(o['title']))
             continue
         out.append(item('base31', o['title'], when(a, b), 'The Regent Theatre' if 'regent' in str((o.get('venue') or {}).get('slug')).lower() + str(o.get('venueManualInput')).lower() else 'Base31', '', 'Picton', 'https://www.base31.ca/district/events/' + o['slug'], o.get('shortDescription'), f"${o['priceOfEvent']:.2f}".replace('.00', '') if o.get('priceOfEvent') else o.get('ticketTextOverwrite') or '', hint=clean((o.get('eventType') or {}).get('eventType')), text=clean(o.get('shortDescription'))))
     return out

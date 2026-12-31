@@ -18,7 +18,7 @@ def look(get=get, site=SITE, form=FORM):
         for j in d['jobs'].values():
             if j['limit'] and (not j.get('good') or hours(j['good']) > j['limit']): bad[j['name']] = f"No good update since {j.get('good') or 'it started'}. Visitors see the last good copy. Reason: {j.get('error') or 'none given'}"
             elif j.get('error') and not j['limit']: todo[j['name']] = j['error']
-            elif j.get('note') and 'Last good copy' not in j['note']: todo[j['name']] = j['note']
+            elif n := '. '.join(x for x in j.get('note', '').split('. ') if x and not x.startswith('Last good copy')): todo[j['name']] = n   # a blocked source is not news, but never hides a job
         todo.update(d.get('hand', {})); return f'The daily update last ran {hours(d["at"]):.0f} hours ago' if hours(d['at']) > 30 else ''
     test('Daily update', status); test('Weather, roads and news', lambda: '' if (h := hours(json.loads(get(RAW + 'today/today.json'))['at'])) < 4 else f'Last updated {h:.1f} hours ago')
     def parts():

@@ -239,6 +239,7 @@ def support(swap, sub):
     swap('form place', 'For events open to the public, in Belleville and nearby.', 'For events open to the public in Prince Edward County.', 1); swap('form privacy choice', 'Only Your Belleville', 'Only Your County', 2)
     sub('form towns', r'<select id="ae_w">.*?</select>', lambda m: '<select id="ae_w">' + ''.join(f'<option>{t}</option>' for t in FORM_TOWNS) + '</select>')
     # the form has its own address in config.json. In the private draft the form opens, but nothing is sent
+    swap('no council poll until it has a server', 'async function polls(){if(!aeurl||!isP)return;', 'async function polls(){if(!PX||!aeurl||!isP)return;')
     swap('form address', "if(/^https:\\/\\//.test(c.bus||'')){lurl", "if(/^https:\\/\\//.test(c.add||'')){aeurl=new URL(c.add).origin;aeck()}else if(PV_)$('aeb').hidden=false;if(/^https:\\/\\//.test(c.bus||'')){lurl", 1)
     swap('form in the draft', "$('aes').disabled=true;$('aes').textContent='Sending…';say('');", "if(!aeurl)return say('This is a private draft, so nothing was sent. On the live site, you would now get an email to confirm.');$('aes').disabled=true;$('aes').textContent='Sending…';say('');", 1)
 
