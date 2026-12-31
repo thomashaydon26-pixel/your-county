@@ -36,7 +36,7 @@ jobs:
       - name: Update what is due. A source that fails keeps its last good copy
         env:
           COUNCIL_ON: ${{ vars.COUNCIL_ON }}
-          WORKER_URL: ${{ vars.WORKER_URL }}
+          WORKER_URL: ${{ vars.WORKER_URL || 'https://your-county-events.ryan-c11.workers.dev' }}
         run: python scripts/build.py /tmp/keep ${{ github.event_name != 'push' && '--all' || '' }}
       - name: Save the good copies
         env:
@@ -46,7 +46,7 @@ jobs:
           rm -rf /tmp/data && mkdir /tmp/data && cp /tmp/keep/*.json /tmp/data/ && cd /tmp/data && git init -q -b data && git add -A
           git -c user.name=data -c user.email=data@users.noreply.github.com commit -qm "Good copies, $(date -u +%F' '%R)" && bash "$GITHUB_WORKSPACE/scripts/try.sh" git push -qf "$REPO" data
       - name: Make the site, with a page for each tab
-        run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL }}"
+        run: python scripts/make_pages.py "${SITE_URL:-https://example.test}" "https://raw.githubusercontent.com/${{ github.repository }}/today/today.json" "${{ vars.WORKER_URL || 'https://your-county-events.ryan-c11.workers.dev' }}"
       - name: Check that water and burning notices are read correctly
         run: python tests/notices_test.py
       - name: Check that event prices, days and places are read correctly
