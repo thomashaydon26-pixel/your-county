@@ -5,9 +5,10 @@
 KEEP_FOLDER holds the last good copy of each file (the `data` branch), and what each reader remembers between runs.
 For each one: put the last good copy in place, run its updater, check the result. If anything went wrong, the last good
 copy goes back and the others carry on. One site having a bad day never blocks the rest or puts a broken file online.
-Without --all (a code change, not a timed run), anything refreshed in the last 3 hours is left alone. No AI is used.
+Without --all (a code change, not a timed run), anything refreshed in the last 3 hours is left alone,
+unless its own updater or its hand-kept list changed. No AI is used.
 """
-import datetime as D, json, shutil, subprocess as S, sys
+import datetime as D, hashlib, json, shutil, subprocess as S, sys
 from pathlib import Path
 from zoneinfo import ZoneInfo
 R = Path(__file__).resolve().parent.parent; PUB = R / 'public'; DATA = R / 'data'; KEEP = Path(sys.argv[1]); KEEP.mkdir(exist_ok=True, parents=True); ALL = '--all' in sys.argv; PY = sys.executable
@@ -42,6 +43,8 @@ def council():
 #        file           name                updater    alert after this many hours without a good update
 JOBS = [('police.json', 'Police reports', police, 74), ('bus.json', 'Bus timetable', bus, 170), ('events.json', 'Events', events, 74), ('rentals.json', 'Licensed rentals', rentals, 0),      # 0: no alarm, because the County's map is sometimes down
          ('', 'Council papers', council, 0)]
+MADE_FROM = {'events.json': ('scripts/update_events.py', 'data/events_hand.json')}      # a change to one of these shows on the site right away
+mark = lambda f: hashlib.sha256(b''.join((R / x).read_bytes() for x in MADE_FROM.get(f, ()))).hexdigest()[:16] if f in MADE_FROM else ''
 def by_hand():
     """Things kept by hand that are about to run out."""
     out = {}; H = load(DATA / 'events_hand.json'); last = max((w[0] for h in H if h.get('src') == 'dukes' for w in h['when']), default=''); g = load(PUB / 'days.json'); f = load(DATA / 'council_facts.json')
@@ -63,16 +66,16 @@ if __name__ == '__main__':
     try: st = load(KEEP / 'status.json'); st['jobs']
     except Exception: st = {'jobs': {}}
     for f, name, fn, limit in JOBS:
-        k = f or 'council'; o = st['jobs'].get(k, {}); good = KEEP / f if f else None
+        k = f or 'council'; o = st['jobs'].get(k, {}); m = mark(f); good = KEEP / f if f else None
         if f and good.exists():
             try: load(good); shutil.copy(good, PUB / f)
             except ValueError: print('PROBLEM: the kept copy of', f, 'is damaged. Starting from the one in the project')
-        if not ALL and o.get('good') and not o.get('error') and NOW - D.datetime.fromisoformat(o['good'].replace('Z', '+00:00')) < D.timedelta(hours=3): print('==', name, 'is fresh'); continue
+        if not ALL and o.get('good') and not o.get('error') and o.get('from', '') == m and NOW - D.datetime.fromisoformat(o['good'].replace('Z', '+00:00')) < D.timedelta(hours=3): print('==', name, 'is fresh'); continue
         print('==', name); before = (PUB / f).read_bytes() if f and (PUB / f).exists() else None
         try:
             n = fn() or ''
             if f: load(PUB / f); shutil.copy(PUB / f, good)
-            st['jobs'][k] = dict(name=name, good=iso(NOW), tried=iso(NOW), error='', note=n, limit=limit)
+            st['jobs'][k] = dict(name=name, good=iso(NOW), tried=iso(NOW), error='', note=n, limit=limit, **({'from': m} if m else {}))
         except Exception as x:
             print('PROBLEM:', name, x)
             if before is not None: (PUB / f).write_bytes(before)
