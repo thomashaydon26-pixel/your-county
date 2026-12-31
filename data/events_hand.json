@@ -364,5 +364,213 @@
   "d": "One price covers all six classes, for beginners and intermediate painters.",
   "cost": "$275",
   "cat": "Classes & talks"
+ },
+ {
+  "place": "The Royal Hotel",
+  "addr": "247 Picton Main Street",
+  "town": "Picton",
+  "src": "royal",
+  "t": "Winemakers’ Hour",
+  "when": [
+   [
+    "2027-01-06",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-01-13",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-01-20",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-01-27",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-02-03",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-02-10",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-02-17",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-02-24",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-03-03",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-03-10",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-03-17",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-03-24",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-03-31",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-04-07",
+    "17:30",
+    "18:30"
+   ],
+   [
+    "2027-04-14",
+    "17:30",
+    "18:30"
+   ]
+  ],
+  "link": "https://www.theroyalhotel.ca/event/winemakers-hour/",
+  "d": "A free tasting with a different local winemaker each Wednesday.",
+  "cost": "Free",
+  "cat": "Food & drink"
+ },
+ {
+  "place": "The Royal Hotel",
+  "addr": "247 Picton Main Street",
+  "town": "Picton",
+  "src": "royal",
+  "t": "Sauna Club with Dr. Krista Van Slingerland",
+  "when": [
+   [
+    "2027-01-05",
+    "18:00",
+    null
+   ],
+   [
+    "2027-02-02",
+    "18:00",
+    null
+   ],
+   [
+    "2027-03-02",
+    "18:00",
+    null
+   ],
+   [
+    "2027-04-06",
+    "18:00",
+    null
+   ]
+  ],
+  "link": "https://www.theroyalhotel.ca/event/sauna-club-with-dr-krista-van-slingerland/",
+  "d": "Sauna and guided meditation on the first Tuesday of the month, with registration needed ahead of time.",
+  "cost": "$40",
+  "cat": "Health & outdoors"
+ },
+ {
+  "place": "The Royal Hotel",
+  "addr": "247 Picton Main Street",
+  "town": "Picton",
+  "src": "royal",
+  "t": "New Year’s Eve at The Royal",
+  "when": [
+   [
+    "2026-12-31",
+    "21:00",
+    null
+   ]
+  ],
+  "link": "https://www.theroyalhotel.ca/event/nye-at-the-royal/",
+  "d": "DJ from 9 pm and a midnight toast, with a dinner beforehand by reservation.",
+  "cost": "",
+  "cat": "Music & shows"
+ },
+ {
+  "place": "The Eddie Hotel & Farm",
+  "addr": "15786 Loyalist Parkway",
+  "town": "Bloomfield",
+  "src": "eddie",
+  "link": "https://theeddie.ca/events",
+  "t": "Fondue Friday at The Eddie",
+  "when": [
+   [
+    "2027-01-08",
+    "18:00",
+    null
+   ],
+   [
+    "2027-01-15",
+    "18:00",
+    null
+   ],
+   [
+    "2027-01-22",
+    "18:00",
+    null
+   ],
+   [
+    "2027-01-29",
+    "18:00",
+    null
+   ]
+  ],
+  "d": "Four courses by the fire, with seatings at 6 pm and 7:30 pm that need a reservation.",
+  "cost": "$49.50",
+  "cat": "Food & drink"
+ },
+ {
+  "place": "The Eddie Hotel & Farm",
+  "addr": "15786 Loyalist Parkway",
+  "town": "Bloomfield",
+  "src": "eddie",
+  "link": "https://theeddie.ca/events",
+  "t": "Easter Egg Hunt and Family Brunch at The Eddie",
+  "when": [
+   [
+    "2027-03-28",
+    "",
+    null
+   ]
+  ],
+  "d": "The egg hunt is only for people with a brunch ticket, and times will be on The Eddie’s site.",
+  "cost": "",
+  "cat": "Kids & family"
+ },
+ {
+  "src": "arts",
+  "t": "WINTER: New Paintings by Fiona Ackerman",
+  "when": [
+   [
+    "2027-01-10",
+    "10:00",
+    "17:00"
+   ]
+  ],
+  "place": "Oeno Gallery",
+  "addr": "",
+  "town": "Bloomfield",
+  "link": "https://visitthecounty.com/events/winter-new-paintings-by-fiona-ackerman",
+  "d": "",
+  "cost": "",
+  "cat": "Art & film"
  }
 ]

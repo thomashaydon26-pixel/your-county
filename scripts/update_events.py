@@ -146,7 +146,8 @@ def visit():
             if rr.get('freq') in ('DAILY', 'WEEKLY') and rr.get('until') and r['slug'] not in runs:   # a run: one entry for each day it is on
                 runs.add(r['slug'])
                 step = (7 if rr['freq'] == 'WEEKLY' else 1) * (rr.get('interval') or 1); end = min(local(rr['until']).date().isoformat(), LAST); x = D.date.fromisoformat(w0[0])
-                while (x := x + D.timedelta(days=step)).isoformat() <= end and len(days) < 130: days.append(x.isoformat())
+                while (x := x + D.timedelta(days=step)).isoformat() <= end and len(days) < 130:
+                    if x.isoformat() + (w0[1] or '00:00') <= local(rr['until']).strftime('%Y-%m-%d%H:%M'): days.append(x.isoformat())      # "until" midnight does not take in that day
             for day in days:
                 if (r['slug'], day, w0[1]) in had: continue
                 had.add((r['slug'], day, w0[1]))
@@ -269,11 +270,22 @@ def arts(seen):
     for u in [k for k in seen if k.startswith('https://countyarts.ca/') and k not in links]: del seen[u]
     return out
 # Highest first: whose wording is kept when the same event is listed more than once.
-ORDER = ['hand', 'resident', 'library', 'county', 'visit', 'regent', 'base31', 'arts', 'gazette', 'countyfm', 'eventbrite']
+ORDER = ['hand', 'resident', 'library', 'county', 'visit', 'regent', 'base31', 'andrew', 'arts', 'gazette', 'countyfm', 'eventbrite']
+def andrew():
+    """The Andrew's own calendar page, one entry for each date."""
+    out = []; tm = lambda x: (lambda m: f"{int(m[1]) % 12 + (12 if m[3] == 'p' else 0):02d}:{m[2]}" if m else '')(re.match(r'(\d+):(\d\d)\s*([ap])', clean(x).lower()))
+    for b in re.findall(r'<article class="eventlist-event.*?</article>', get('https://theandrew.ca/events'), re.S):
+        t = re.search(r'<a href="(/events/[^"]+)"[^>]*eventlist-title-link[^>]*>(.*?)</a>', b, re.S); d = re.search(r'class="event-date" datetime="([\d-]+)"', b); h = [tm(x) for x in re.findall(r'<time class="event-time-localized[^>]*>(.*?)</time>', b, re.S)]
+        if not t or not d: continue
+        body = clean(re.sub(r'<style.*?</style>', '', (b.split('eventlist-description', 1) + [''])[1], flags=re.S)); name = clean(t[2]).rstrip('. ').replace('Celebrate of Music of', 'Celebrating the Music of').replace('Candelit', 'Candlelit')
+        name = 'Yoga with Kelly Cade' if name == 'Kelly Cade Yoga' else name; seats = re.findall(r'session\W+(\d+:\d\d [ap]m)', body)
+        say = 'Tuesday mornings, with registration through the instructor.' if name.startswith('Yoga') else 'Three sessions: ' + ', '.join(seats[:-1]) + ' and ' + seats[-1] + ', about an hour each.' if len(seats) == 3 else 'The County’s community choir, which welcomes new members.' if 'Choir' in name else ''
+        out.append(item('andrew', name, [d[1], h[0] if h else '', h[1] if len(h) > 1 else None], 'The Andrew', '31 King Street', 'Picton', 'https://theandrew.ca' + t[1], say, (re.search(r'\$\s?\d+(?:\.\d\d)?', body) or [''])[0], hint='Concert' if re.search(r'concert|musicians|live music', body, re.I) else '', text=body[:400]))
+    return out
 SOURCES = {'county': ('The County’s community calendar', county, 0), 'library': ('County of Prince Edward Public Library', library, 0), 'visit': ('Visit The County', visit, 0),
            'countyfm': ('99.3 County FM', countyfm, 1), 'gazette': ('The Picton Gazette', gazette, 1), 'eventbrite': ('Eventbrite', eventbrite, 0),
-           'regent': ('The Regent Theatre', regent, 0), 'base31': ('Base31', base31, 0), 'arts': ('Prince Edward County Arts Council', arts, 1)}
-NAMES = {k: v[0] for k, v in SOURCES.items()} | {'hand': 'Added by hand', 'resident': 'A resident', 'dukes': 'Wellington Dukes'}
+           'regent': ('The Regent Theatre', regent, 0), 'base31': ('Base31', base31, 0), 'arts': ('Prince Edward County Arts Council', arts, 1), 'andrew': ('The Andrew', andrew, 0)}
+NAMES = {k: v[0] for k, v in SOURCES.items()} | {'hand': 'Added by hand', 'resident': 'A resident', 'dukes': 'Wellington Dukes', 'royal': 'The Royal Hotel', 'eddie': 'The Eddie Hotel & Farm'}
 HANDMADE = []
 
 # ---------- sorting into kinds ----------
@@ -379,7 +391,7 @@ def main(hand, kept, out, how=''):
             e = json.loads(get(ADDED)); old['resident'] = dict(at=NOW.isoformat(timespec='minutes'), e=[dict(item('resident', r['t'], w, r['place'], r['addr'], 'Prince Edward County' if r['town'].startswith('Somewhere') else r['town'], r.get('link') or '', '', r['cost'], hint=r['cat']), d=clean(r['d']), m='' if r['cost'].strip().lower() == 'free' else clean(r['cost']), f=r['cost'].strip().lower() == 'free', by=r['org'], pc=r.get('pc') or {}) for r in e for w in r['when']]); print(f'Residents: {len(e)} events')
         except Exception as x: bad.append(f'Residents’ events ({str(x)[:90]})')
     D_, log = join(old, [dict(item('hand', h['t'], w, h.get('place', ''), h.get('addr', ''), h.get('town', ''), h.get('link', ''), h.get('d', ''), h.get('cost', '')), hint=h.get('cat', ''), src=h.get('src', 'hand')) for h in H for w in h['when']])
-    ice(D_); n = sum(len(e['when']) for e in D_['events'])
+    ice(D_); unsure(D_); n = sum(len(e['when']) for e in D_['events'])
     if len(D_['events']) < 5: sys.exit(f'STOPPED: only {len(D_["events"])} events')
     for x in old['pages'].values():      # this file is public: people's email addresses and phone numbers are taken out
         for k in ('body', 'where'):
@@ -400,4 +412,11 @@ def ice(D_, more='public/more.json'):
     for e in D_['events']:
         if e['v'] in R and re.search(r'public skating', e['t'], re.I): e['when'] = [w for w in e['when'] if ok(e['v'], *w[:3])]
     D_['events'] = [e for e in D_['events'] if e['when']]
+def unsure(D_):
+    """The winegrowers run Élevage. While their own page says the dates are not final, say so. The note goes once they confirm."""
+    for e in D_['events']:
+        if re.match(r'.levage: Winter Wine Festival', e['t']):
+            try:
+                if re.search(r'Final dates[^<]{0,60}to be confirmed', get('https://www.pecwines.com/events/elevage')): e['note'] = 'The winegrowers’ association says the dates are not final yet. Check before you go.'
+            except Exception as x: print('  Could not check the festival dates:', str(x)[:80])
 if __name__ == '__main__': main(*sys.argv[1:5])
