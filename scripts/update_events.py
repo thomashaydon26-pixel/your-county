@@ -293,7 +293,7 @@ HOME = dict(regent='Music & shows', tabor='Music & shows', artsmain='Art & film'
 INSIDE = r'library|theatre|arena|\bhall\b|church|legion|centre|center|gallery|hotel|museum|playhouse|school|\bclub\b|\binn\b|house'
 OUTSIDE = r'\bpark\b|trail|beach|farm\b|fairground|harbour|conservation|provincial park'
 def kind(t, hint, k):
-    if hint in [c for c, _ in CATS]: return hint
+    if hint == 'Pets & animals' or hint in [c for c, _ in CATS]: return hint      # the kind a person chose always wins
     if k == 'regent' and hint.startswith('Film'): return 'Art & film'
     if k in ('regent', 'tabor', 'base31') and not re.search(r'\bkids?\b|children|storytime|workshop|market', t, re.I):   # on a stage it is a show, a film or a talk
         return 'Art & film' if re.search(r'\bFilm|Cinema|Movie', hint + ' ' + t) else 'Classes & talks' if re.search(r'\bwith [A-Z]|history|lecture|\btalk\b', t) and not re.search(r'Live|Concert|Music', hint) else 'Music & shows'
