@@ -2,6 +2,9 @@
 
   addresses     Statistics Canada, National Address Register, December 2026 (Statistics Canada Open Licence)
   wards         County of Prince Edward Open Data, Current Voting Ward Boundaries (Open Government Licence)
+  house numbers Ontario Road Network, Segment with Address: which numbers are on each side of each stretch of road (Open Government Licence - Ontario)
+  licensed rentals  the County's public Active STAs list: its own location for about 800 addresses
+  property lines County of Prince Edward Open Data, Parcel Boundaries (Open Government Licence)
   garbage day   the County's Curbside Collection Map (July 2025, the one its garbage page links to), read by colour
   roads, water  Ontario Road Network and Ontario Hydro Network (Open Government Licence - Ontario)
 Usage: make_addresses.py RAW_FOLDER MAP.png FIT.json [MAP_300DPI.png INSETS.json]   (the map's close-ups of Bloomfield and Picton)
@@ -52,7 +55,33 @@ def nearest(X, Y):
 WD = [(int(f['properties']['DISTRICTID']), shape(f['geometry']).buffer(0)) for f in json.loads((RAW / 'wards.json').read_text())['features']]
 from shapely.geometry import Point
 def ward(lon, lat):
-    p = Point(lon, lat); return min(WD, key=lambda w: w[1].distance(p))[0]
+    p = Point(lon, lat); w = min(WD, key=lambda w: w[1].distance(p))[0]
+    if min(g.distance(p) for n, g in WD if n != w) > .0008: return w
+    q = Point(xy(lon, lat)); c = [LOTS[i] for i in LOT.query(q.buffer(40)) if LOTS[i].distance(q) <= 40 and 250 < LOTS[i].area < 40000]      # close to a ward line: the ward that most of the property is in
+    if not c: return w
+    lot = min(c, key=lambda g: g.distance(q)); return max(WU, key=lambda g: g[1].intersection(lot).area)[0]
+
+# ---- the second opinion: where the province says each house number is
+LOTS = [g for g in (shape(f['geometry']).buffer(0) for f in json.loads((RAW / 'parcels.json').read_text()) if f['geometry']) if not g.is_empty]; LOT = STRtree(LOTS)
+from shapely.ops import transform
+WU = [(n, transform(T.transform, g).buffer(0)) for n, g in WD]
+LONG = dict(RD='ROAD', ST='STREET', DR='DRIVE', PKWY='PARKWAY', LN='LANE', AVE='AVENUE', CRES='CRESCENT', CRT='COURT', BLVD='BOULEVARD', PL='PLACE', CIR='CIRCLE', FIRST='1ST', SECOND='2ND', THIRD='3RD')
+OTHER = {'CEMETARYLANE': 'CEMETERYLANE', 'BETHESEDAROAD': 'BETHESDAROAD', 'HIGHWAY49': 'COUNTYROAD49', 'HENNESSEYSTREET': 'HENNESSYSTREET', 'HERMONROAD': 'HERMONLANE', 'JACKSONLANE': 'JACKSONSLANE',
+         'ORTONACRESCENT': 'ORTONACIRCLE', 'ROGERSTREET': 'ROGERSSTREET', 'STIRLINGCRESCENT': 'STIRLINGCOURT', 'WEXFORDDRIVE': 'WEXFORDCOURT'}      # the two registers spell these differently
+def key(n): w = re.sub(r"[.’'-]", '', n.upper()).split(); k = ''.join(LONG.get(x, x) if i or x in ('FIRST', 'SECOND', 'THIRD') else x for i, x in enumerate(w)); return OTHER.get(k, k)
+ROAD = C.defaultdict(list)
+for o in json.loads((RAW / 'orn_numbers.json').read_text()):
+    for n in {key(n) for n in o['n']}: ROAD[n].append((o, LineString(o['g'])))
+def province(n, k):
+    """Every place the province's road network has number k of street n: (x, y, road, metres from its start)."""
+    out = []
+    for o, l in ROAD.get(key(n), []):
+        for (a, b, how), side in ((o['l'], 1), (o['r'], -1)):
+            if not (a and b and min(a, b) <= k <= max(a, b)) or (how != 'Mixed' and k % 2 != a % 2): continue
+            d = min(max((k - a) / (b - a) * l.length if a != b else l.length / 2, 1), l.length - 1) if l.length > 2 else l.length / 2
+            p, q = l.interpolate(max(d - 1, 0)), l.interpolate(d + 1); m = math.dist(p.coords[0], q.coords[0]) or 1; c = l.interpolate(d)
+            out.append((c.x - side * (q.y - p.y) / m * 20, c.y + side * (q.x - p.x) / m * 20, l, d))
+    return out
 
 # ---- addresses
 TY = dict(RD='Rd', ST='St', DR='Dr', PKY='Pkwy', LANE='Ln', AVE='Ave', CRES='Cres', CRT='Crt', HWY='Hwy', CRSSRD='Crossroad', WAY='Way', BLVD='Blvd', TRAIL='Trail', PL='Pl', CIR='Cir')
@@ -75,19 +104,45 @@ print('streets', len(S), 'addresses', sum(map(len, S.values())), 'buildings far 
 # Every address gets a pickup day. In order: the close-up map, the main map when it is clear, the houses on the same side of the
 # same road, and last the nearest colour. The last two are marked 1, and the page says
 # the address is close to a line. A place taken from the house next door is marked 2.
-kind = C.Counter(); OUT = {}; combos = []; days = C.Counter(); by = C.Counter(); line = []; REC = {}; LOST = []
+COUNTY = {}
+for a, y, x in json.loads((RAW / 'rental_places.json').read_text()):
+    m = re.match(r'(\d+)\s*[A-Za-z]?\s+(.+)', (a or '').strip())
+    if not m: continue
+    r = re.sub(r'^(?:county|cty) (?:rd|road)\b\.?', 'County Road', m[2].strip(), flags=re.I); r = re.sub(r'^hwy\b\.?', 'Highway', r, flags=re.I); r = re.sub(r'\bPwky$', 'Pkwy', r); r = re.sub(r'\bCr$', 'Cres', r); r = re.sub(r'\bX-Rd$', 'Crossroad', r)
+    COUNTY[key(r), int(m[1])] = (x, y)
+def county(n, k, near):
+    """The County's own point, unless it is nowhere near that number's stretch of road."""
+    c = COUNTY.get((key(n), k)); return c if c and (not near or min(math.dist(xy(*c), q[:2]) for q in near) < 800) else None
+def off(P, l, d):
+    """How badly a building fits number's spot on its road: over 1 is on the wrong stretch. Far back from the road is fine, far along it is not."""
+    at = l.project(P); along = abs(at - d); gone = P.distance(l)
+    if at < 1 or at > l.length - 1:       # past the end of this stretch: measure how far past
+        e, i = (0, min(5, l.length)) if at < 1 else (l.length, max(l.length - 5, 0)); E, I = l.interpolate(e), l.interpolate(i); m = E.distance(I) or 1
+        past = abs((P.x - E.x) * (E.x - I.x) + (P.y - E.y) * (E.y - I.y)) / m; along += past; gone = math.sqrt(max(gone ** 2 - past ** 2, 0))
+    return max(gone / 400, along / min(max(.35 * l.length, 60), 250))
+FIXED = json.loads((ROOT / 'data' / 'address_fixes.json').read_text())
+kind = C.Counter(); OUT = {}; AWAY = []; combos = []; days = C.Counter(); by = C.Counter(); line = []; REC = {}; LOST = []
 for n, A in S.items():
     BF = sorted({xy(*v[1]) for v in A.values() if v[1]}); gap = lambda f: min((math.dist(xy(*f), q) for q in BF if math.dist(xy(*f), q) > 25), default=600)    # how far to the next block: how long this one can be
-    K = sorted(A); B = [(k, A[k][0]) for k in K if A[k][0]]
+    K = sorted(A); same = C.defaultdict(list); PR = {k: province(n, k) for k in K}
+    for k in K: A[k][0] and same[A[k][0]].append(k)
     for k in K:
-        b, f = A[k]
-        if b: p, m, how = b, 40, 'building'
+        b = A[k][0]; P_ = b and Point(xy(*b))       # a building counts only if it is on the stretch of road that has its number
+        if b and PR[k] and min(map(lambda c: off(P_, *c[2:]), PR[k])) > 1: AWAY.append((n, k)); A[k][0] = None
+    B = [(k, A[k][0]) for k in K if A[k][0]]
+    for k in K:
+        b, f = A[k]; fix = FIXED.get(n, {}).get(str(k))
+        if fix: p, m, how = (fix[1], fix[0]), 40, 'checked by hand'
+        elif county(n, k, PR[k]): p, m, how = county(n, k, PR[k]), 40, 'County'
+        elif b: p, m, how = b, 40, 'building'
         else:
             lo = max((q for q in B if q[0] < k), default=None); hi = min((q for q in B if q[0] > k), default=None)
-            if lo and hi and math.dist(xy(*lo[1]), xy(*hi[1])) < 1500: t = (k - lo[0]) / (hi[0] - lo[0]); p = tuple(lo[1][i] + t * (hi[1][i] - lo[1][i]) for i in (0, 1)); m, how = 100, 'between neighbours'
+            if PR[k] and not (lo and hi and lo[0] % 2 == k % 2 == hi[0] % 2 and math.dist(xy(*lo[1]), xy(*hi[1])) < 150):      # neighbours help only from the same side: some ward and pickup lines run down the middle of a road
+                at = [xy(*q[1]) for q in (lo, hi) if q] or ([xy(*f)] if f else []); x, y = min(PR[k], key=lambda c: min((math.dist(c[:2], q) for q in at), default=0))[:2]; p, m, how = BACK.transform(x, y), 60, 'province'
+            elif lo and hi and math.dist(xy(*lo[1]), xy(*hi[1])) < 1500: t = (k - lo[0]) / (hi[0] - lo[0]); p = tuple(lo[1][i] + t * (hi[1][i] - lo[1][i]) for i in (0, 1)); m, how = 100, 'between neighbours'
             elif f: p, m, how = f, max(60, min(300, gap(f) * .6)), 'block'
             else: LOST.append((n, k)); continue
-        kind[how] += 1; P = xy(*p); z = close(*P, 12 if how == 'building' else 60); src = 'close-up'
+        kind[how] += 1; P = xy(*p); z = close(*P, 12 if how in ('building', 'checked by hand', 'County') else 60); src = 'close-up'
         if z < 0: z, _ = zone(*P, m); src = 'main map'
         REC.setdefault(n, []).append([k, p, P, z, src])
 for n, k in LOST:          # no location in the register: next to the closest number on the same road
@@ -118,7 +173,7 @@ for n, rs in REC.items():
         if c not in combos: combos.append(c)
         y, x = round(p[1] * 1e5), round(p[0] * 1e5); row += [k - pn, y - py, x - pxx, combos.index(c)]; pn, py, pxx = k, y, x
     OUT[n] = row
-print('placed by', dict(kind)); print('days Tue Wed Thu Fri', [days[i] for i in range(4)], 'read from', dict(by)); print('close to a line', len(line), C.Counter((n, s) for n, _, s in line).most_common(20))
+print('buildings on the wrong stretch of road', len(AWAY)); print('placed by', dict(kind)); print('days Tue Wed Thu Fri', [days[i] for i in range(4)], 'read from', dict(by)); print('close to a line', len(line), C.Counter((n, s) for n, _, s in line).most_common(20))
 assert all(0 <= c[0] <= 3 and 1 <= c[2] <= 9 for c in combos)
 PUB.joinpath('addr.json').write_text(json.dumps(dict(c=combos, a=dict(sorted(OUT.items()))), ensure_ascii=False, separators=(',', ':')))
 

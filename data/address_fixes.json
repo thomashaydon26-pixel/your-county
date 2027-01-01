@@ -1,0 +1,26 @@
+{
+ "Loyalist Pkwy": {
+  "12698": [
+   44.01362,
+   -77.12875,
+   "Its listing: Bridge Street toward the ferry, on the left just past Port Picton; Picton ward"
+  ],
+  "12702": [
+   44.01345,
+   -77.12898,
+   "Told by the owner, December 31, 2026: beside 103 Bridge Street, ward 1. The province's road network and the County's property and ward maps agree."
+  ]
+ },
+ "Bridge St": {
+  "108": [
+   44.01298,
+   -77.12872,
+   "Between 106 and 110, on the same side"
+  ],
+  "110": [
+   44.01309,
+   -77.12858,
+   "Walk Score's map puts it at 44.01339, -77.12876, on the Picton side of the ward line"
+  ]
+ }
+}

@@ -59,7 +59,7 @@ def spot(d, A=json.loads((Path(__file__).resolve().parent.parent / 'public' / 'a
         for i in range(0, len(a), 4): n += a[i]; y += a[i + 1]; x += a[i + 2]; yield n, y / 1e5, x / 1e5
     for k, (s, num) in {'49 and 57 Folkard': ('Folkard Ln', 49), '1763 County': ('County Road 19', 1763), '824 County': ('County Road 35', 824), '21 Wesley': ('Wesley Acres Rd', 21), '88 Bridge': ('Bridge St', 88), '380 Wellington': ('Wellington Main St', 380)}.items():
         if d['l'].startswith(k): n, y, x = min(pts(s), key=lambda q: abs(q[0] - num)); print('  ', d['l'], '-> nearest listed number', n); return [y, x]
-    if 'Highway 62 and County Road 14' in d['l']: return list(min(((p[1] - q[1]) ** 2 + (p[2] - q[2]) ** 2, p[1:]) for p in pts('Highway 62') for q in pts('County Road 14'))[1])
+    if 'Highway 62 and County Road 14' in d['l']: return [44.06743, -77.31542]      # where the two roads meet, from the Ontario Road Network
 _f = Path(__file__).resolve().parent.parent / 'public' / 'politics.json'; _P = json.loads(_f.read_text())
 for _d in _P['dev']:
     _c = spot(_d)

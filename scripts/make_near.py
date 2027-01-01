@@ -28,6 +28,8 @@ for n, s, k, w, y in WASTE:
     if n == 'Ameliasburgh': s, k = 'Valley Rd', json.loads(Path(sys.argv[2]).read_text())['ameliasburgh']; p = at(s, k) if s in A['a'] else None
     if p: waste.append([*p, n, f'{k} {s}', w, y])
     else: print('  WASTE SITE NOT FOUND', n, s)
+PINS = json.loads((PUB.parent / 'data' / 'pins.json').read_text())       # placed from the province's house number ranges, December 31, 2026
+for q in parks + waste: q[:2] = PINS.get(q[2], q[:2])
 (PUB / 'near.json').write_text(json.dumps(dict(season=dict(shift=[['2026-12-21', '2026-12-25'], ['2026-12-28', '2027-01-01']], tree={}), stops=stops, parks=parks, waste=waste, work=json.loads((PUB / 'near.json').read_text()).get('work', [])), ensure_ascii=False, separators=(',', ':')))
 B = json.loads(Path(sys.argv[3]).read_text())      # the public school board is the same one
 SRC = 'https://www.thecounty.ca/county_news_notices/county-of-prince-edward-holiday-hours-2026-27/'
