@@ -240,6 +240,10 @@ def support(swap, sub):
     sub('form towns', r'<select id="ae_w">.*?</select>', lambda m: '<select id="ae_w">' + ''.join(f'<option>{t}</option>' for t in FORM_TOWNS) + '</select>')
     # the form has its own address in config.json. In the private draft the form opens, but nothing is sent
     swap('no council poll until it has a server', 'async function polls(){if(!aeurl||!isP)return;', 'async function polls(){if(!PX||!aeurl||!isP)return;')
+    swap('location button 1', "$('ha').onfocus=()=>{hdata()", "let hush=0;const back=()=>{hush=1;$('ha').focus();hush=0};$('ha').onfocus=()=>{if(hush)return;hdata()")
+    swap('location button 2', "if(N[0][0]>3000){$('hd').innerHTML='';say('You look to be outside the County. Type an address in Prince Edward County.');return $('ha').focus()}", "if(N[0][0]>1500+Math.min(g.coords.accuracy||0,1500)){$('hd').innerHTML='';say('You look to be outside the County. Type an address in Prince Edward County.');return back()}")
+    swap('location button 3', "say('Tap the address closest to yours. Your location stays on this device.')", "say((g.coords.accuracy>250?'Your device gave only a rough location, so yours may not be here. ':'')+'Tap the address closest to yours. Your location stays on this device.')")
+    swap('location button 4', "()=>{say('We could not get your location. Check the spelling of your street.');$('ha').focus()},{timeout:15000,maximumAge:6e5}", "()=>{say('We could not get your location. Check the spelling of your street.');back()},{enableHighAccuracy:true,timeout:15000,maximumAge:6e4}")
     swap('form address', "if(/^https:\\/\\//.test(c.bus||'')){lurl", "if(/^https:\\/\\//.test(c.add||'')){aeurl=new URL(c.add).origin;aeck()}else if(PV_)$('aeb').hidden=false;if(/^https:\\/\\//.test(c.bus||'')){lurl", 1)
     swap('form in the draft', "$('aes').disabled=true;$('aes').textContent='Sending…';say('');", "if(!aeurl)return say('This is a private draft, so nothing was sent. On the live site, you would now get an email to confirm.');$('aes').disabled=true;$('aes').textContent='Sending…';say('');", 1)
 

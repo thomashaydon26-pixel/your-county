@@ -75,6 +75,11 @@ def A(ch, wk):
     ck('A10', f'A made-up house number on every one of the {len(LIST)} streets still gets a ward and a garbage day', not bad and not g.errors, (len(bad), bad[:6], g.errors[:2])); g.context.close()
     g = go(ch); s0, n0 = next((s, n) for s, v in AD['a'].items() if s == 'County Road 8' for n in [next(k for k in range(400, 900) if k not in {sum(v[0:i + 1:4]) for i in range(0, len(v), 4)})]); h = addr(g, f'{n0} {s0}'); t = g.inner_text('#hg') + g.inner_text('#hs'); ck('A11', 'A house number that is not on the list still gets its ward and garbage day, and says how', h == f'{n0} {s0}' and 'Ward' in t and 'houses beside' in t, (h, t[:300])); g.context.close()
     g = go(ch, wait=700); g.context.grant_permissions(['geolocation']) if ch != 'webkit' else None; g.context.set_geolocation({'latitude': 44.008, 'longitude': -77.139}); addr(g, '24 Nowhere Lane'); b = g.locator('#hd button'); t1 = b.first.inner_text() if b.count() else ''; b.count() and b.first.click(); g.wait_for_timeout(900); t2 = g.inner_text('#hm'); k = b.count(); k and b.first.click(); g.wait_for_timeout(500); ck('A12', 'A street that is not on the list offers the visitor’s location, and that finds the ward', t1 == 'Use my location' and k == 3 and 'Ward' in g.inner_text('#hs'), (t1, t2, k)); g.context.close()
+    got = []
+    for at, want in (({'latitude': 43.65, 'longitude': -79.38}, 'outside the County'), ({'latitude': 44.1628, 'longitude': -77.3832}, 'outside the County'), ({'latitude': 44.008, 'longitude': -77.139, 'accuracy': 900}, 'rough location'), (None, 'could not get your location')):
+        if ch == 'webkit' and not at: continue
+        g = go(ch, wait=700); at and ch != 'webkit' and g.context.grant_permissions(['geolocation']); at and g.context.set_geolocation(at); addr(g, '24 Nowhere Lane'); g.click('[data-loc]'); g.wait_for_timeout(1200); t = g.inner_text('#hm'); want in t or got.append((at, t)); g.context.close()
+    ck('A13', 'The location button says so, and keeps saying it, when someone is outside the County, only roughly placed, or says no', not got, got)
 
 def B(ch, wk):
     print('B. Dates, garbage day and the clock'); AD = J('addr.json'); shift = J('near.json')['season']['shift']; bad = []; streets = {}
