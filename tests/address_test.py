@@ -19,6 +19,7 @@ for n, L in S.items():
     for a, b, c in zip(K, K[1:], K[2:]):
         if c - a <= 60 and d(L[a], L[c]) < 600 and min(d(L[a], L[b]), d(L[b], L[c])) > 900: far.append((n, b))
 ck('No address is far from the numbers on both sides of it', not far, far[:8])
-ck('No address was lost', sum(map(len, S.values())) >= 12401, sum(map(len, S.values())))
+ck('No address was lost', sum(map(len, S.values())) >= 12474, sum(map(len, S.values())))
 ck('Every address is in the County, with a ward and a garbage day', all(43.82 < q[0] < 44.2 and -77.77 < q[1] < -76.78 and 1 <= q[2][2] <= 9 and 0 <= q[2][0] <= 3 for L in S.values() for q in L.values()))
+ck('Streets with no listed homes are there too', len([n for n in J['r'] if n not in J['a']]) >= 60 and all(n in J['r'] for n in ('Clara Dr', 'Port Picton Blvd', 'Evans St')), len(J['r']))
 print('All addresses check out' if not bad else f'{len(bad)} FAILED'); sys.exit(bool(bad))

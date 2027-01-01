@@ -91,6 +91,7 @@ def name(d):
     if t == 'Hwy': return 'Highway ' + n
     m = re.fullmatch(r'(?:County|Prince Edward)(?: Rd)? (\d+)', n)      # the register writes one road several ways
     if m: return ('Highway ' if m[1] == '49' else 'County Road ') + m[1]
+    n = {'Betheseda': 'Bethesda', 'Cemetary': 'Cemetery'}.get(n, n)
     return ' '.join(x for x in ({'N': 'North', 'S': 'South', 'E': 'East', 'W': 'West'}.get(w, '') if n in ('Big Island',) else '', n, t, w if n not in ('Big Island',) else '') if x)
 SAME = {'Hermon Rd': 'Hermon Ln', 'McFarland Crt': 'McFarland Dr', 'Wexford Dr': 'Wexford Crt', 'Barkers Ln': (318541 + 1258 * 2.11, 4873617 - 700 * 2.11)}    # listed with no location: the road they are on, or the spot on the County's map
 BACK = Transformer.from_crs(26918, 4326, always_xy=True)
@@ -104,12 +105,34 @@ print('streets', len(S), 'addresses', sum(map(len, S.values())), 'buildings far 
 # Every address gets a pickup day. In order: the close-up map, the main map when it is clear, the houses on the same side of the
 # same road, and last the nearest colour. The last two are marked 1, and the page says
 # the address is close to a line. A place taken from the house next door is marked 2.
-COUNTY = {}
+import difflib
+SHORT = {v: k.title() for k, v in LONG.items() if v[0].isalpha()}
+def title(n): w = n.split(); return ' '.join([SHORT.get(x, x.title()) if i and i == len(w) - 1 else x.title() for i, x in enumerate(w)])
+OURS = {key(n): n for n in S}; NEW = {}        # streets the province has with house numbers and the register does not have at all
+for o in json.loads((RAW / 'orn_numbers.json').read_text()):
+    if o['n'] and (o['l'][0] or o['r'][0]) and not any(key(n) in OURS for n in o['n']): n = o['n'][0]; NEW[key(n)] = {'12 TREES COURT': 'Twelve Trees Crt', "JACKSONS FALLS ROAD": "Jackson's Falls Rd", 'MCAULEY LANE': 'McAuley Ln', 'MCFARLAND PARK LANE': 'McFarland Park Ln', 'MACDONALD LANE': 'MacDonald Ln'}.get(n, title(n))
+ROAD[key('Twelve Trees Crt')] = ROAD[key('12 TREES COURT')]; NEW = {key(v): v for v in NEW.values()}; HAS = {**OURS, **NEW}
+HAS.pop('KELLARSCROSSROAD', None); NEW.pop('KELLARSCROSSROAD', None); ROAD[key('Kellers Crossroad')] += ROAD['KELLARSCROSSROAD']
+spots = C.defaultdict(list)
+for n, A in S.items():
+    for v in A.values(): v[0] and spots[n].append(xy(*v[0]))
+COUNTY = {}; added = []; unsure = []
 for a, y, x in json.loads((RAW / 'rental_places.json').read_text()):
-    m = re.match(r'(\d+)\s*[A-Za-z]?\s+(.+)', (a or '').strip())
-    if not m: continue
-    r = re.sub(r'^(?:county|cty) (?:rd|road)\b\.?', 'County Road', m[2].strip(), flags=re.I); r = re.sub(r'^hwy\b\.?', 'Highway', r, flags=re.I); r = re.sub(r'\bPwky$', 'Pkwy', r); r = re.sub(r'\bCr$', 'Cres', r); r = re.sub(r'\bX-Rd$', 'Crossroad', r)
-    COUNTY[key(r), int(m[1])] = (x, y)
+    m = re.match(r'(\d+)(?:\s*[/&-]\s*(\d+))?\s*(?:1/2)?\s*[A-Za-z]?\s+(.+)', (a or '').strip())
+    if not m: unsure.append(a); continue
+    r = re.sub(r'^(?:county|cty) (?:rd|road)\b\.?', 'County Road', m[3].strip(), flags=re.I); r = re.sub(r'^hwy\b\.?', 'Highway', r, flags=re.I); r = re.sub(r'\bPwky$', 'Pkwy', r); r = re.sub(r'\bCr$', 'Cres', r); r = re.sub(r'\bX-?Rd$', 'Crossroad', r); r = re.sub(r'^(County Road \d+).*', r'\1', r); r = re.sub(r'^(Highway \d+) S$', r'\1', r)
+    q = key(r)
+    if q not in HAS:       # the County's list has a few typing slips: the closest street name, if the spot is on that street
+        for c in difflib.get_close_matches(q, HAS, 4, .72):
+            L = [l for _, l in ROAD.get(c, [])]
+            if L and min(l.distance(Point(xy(x, y))) for l in L) < 250: q = c; break
+        else: unsure.append(a); continue
+    for k in {int(m[1]), int(m[2] or m[1])}:
+        if k not in S.get(HAS[q], {}):
+            if (q in ROAD) and min((l.distance(Point(xy(x, y))) for _, l in ROAD[q]), default=0) > 900: unsure.append(a); continue
+            S[HAS[q]][k] = [(x, y), None]; added.append(f'{k} {HAS[q]}')
+        COUNTY[q, k] = (x, y)
+print('added from the County’s list', len(added), added); print('could not place', unsure); print('streets only the province has', len(NEW))
 def county(n, k, near):
     """The County's own point, unless it is nowhere near that number's stretch of road."""
     c = COUNTY.get((key(n), k)); return c if c and (not near or min(math.dist(xy(*c), q[:2]) for q in near) < 800) else None
@@ -175,7 +198,45 @@ for n, rs in REC.items():
     OUT[n] = row
 print('buildings on the wrong stretch of road', len(AWAY)); print('placed by', dict(kind)); print('days Tue Wed Thu Fri', [days[i] for i in range(4)], 'read from', dict(by)); print('close to a line', len(line), C.Counter((n, s) for n, _, s in line).most_common(20))
 assert all(0 <= c[0] <= 3 and 1 <= c[2] <= 9 for c in combos)
-PUB.joinpath('addr.json').write_text(json.dumps(dict(c=combos, a=dict(sorted(OUT.items()))), ensure_ascii=False, separators=(',', ':')))
+# ---- house numbers nobody lists: the page works them out from the numbers around them. Where that would be far off, or give the
+# wrong ward or pickup day, and on streets with no listed homes, the province's number ranges fill in. These are points on the road, not homes, so they are kept apart.
+import bisect
+def work(n, k, L):       # the same sum as guess() on the page
+    T_ = [q for q in L if q[0] % 2 == k % 2]; T_ = T_ if any(abs(q[0] - k) <= 300 for q in T_) else L
+    if not T_: return None
+    i = bisect.bisect_left(T_, (k,)); lo, hi = T_[i - 1] if i else None, T_[i] if i < len(T_) else None; b = hi if not lo else lo if not hi else lo if k - lo[0] <= hi[0] - k else hi
+    if abs(b[0] - k) > 500: return None
+    f = (k - lo[0]) / (hi[0] - lo[0]) if lo and hi and math.dist(lo[1], hi[1]) < 1500 else -1
+    return (b[1] if f < 0 else tuple(lo[1][i] + f * (hi[1][i] - lo[1][i]) for i in (0, 1)), b[2], b[3])
+REF = {}; tried = 0
+for q, n in sorted(HAS.items()):
+    L = sorted((r[0], tuple(r[2]), r[3], ward(*r[1])) for r in REC.get(n, [])); R_ = []; todo = set()
+    for o, l in ROAD.get(q, []):
+        for a, b, how in (o['l'], o['r']):
+            if a and b: step = max(1, round((abs(b - a) or 1) / max(l.length / 60, 1))); step = min(step, 200); step += step % 2 if how != 'Mixed' else 0; todo |= set(range(min(a, b), max(a, b) + 1, max(step, 1 if how == 'Mixed' else 2))) | {max(a, b)}
+    listed = {r[0] for r in L}
+    for turn in range(8):       # a new point shifts the sums around it, so go round again until nothing changes
+        before = len(R_); known = {r[0] for r in L}
+        for k in sorted(todo - known):
+            at = province(n, k)
+            if not at: continue
+            tried += 1; g = work(n, k, L); near_ = min(L, key=lambda r: abs(r[0] - k))[1] if L else at[0][:2]; x, y = min(at, key=lambda c: math.dist(c[:2], near_))[:2]; p = BACK.transform(x, y); z = close(x, y, 60)
+            if z < 0: z, _ = zone(x, y, 60)
+            soft = z < 0
+            if soft: z = nearest(x, y)[0] if isinstance(nearest(x, y), tuple) else nearest(x, y)
+            w = ward(*p)
+            if g and math.dist(g[0], (x, y)) <= 150 and g[2] == w and (soft or g[1] == z): continue
+            bisect.insort(L, (k, (x, y), z, w)); R_.append((k, p, (x, y), z, w, soft))
+        if len(R_) == before: break
+    if R_:
+        row = []; pn = py = pxx = 0
+        for k, p, P, z, w, soft in sorted(R_):
+            c = [z, 1 if soft or beside(P, z) else 0, w, 0, 0, 0]
+            if c not in combos: combos.append(c)
+            y, x = round(p[1] * 1e5), round(p[0] * 1e5); row += [k - pn, y - py, x - pxx, combos.index(c)]; pn, py, pxx = k, y, x
+        REF[n] = row
+print('numbers tried', tried, 'reference points', sum(len(v) // 4 for v in REF.values()), 'on', len(REF), 'streets')
+PUB.joinpath('addr.json').write_text(json.dumps(dict(c=combos, a=dict(sorted(OUT.items())), r=REF), ensure_ascii=False, separators=(',', ':')))
 
 # ---- map
 roads = [(f['attributes'], LineString(l)) for f in json.loads((RAW / 'lio_orn.json').read_text()) for l in f['geometry']['paths'] if len(l) > 1]

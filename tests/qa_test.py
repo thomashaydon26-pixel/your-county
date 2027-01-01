@@ -73,13 +73,23 @@ def A(ch, wk):
         if not t.startswith(f'{k} {st}') or not re.search(r'Ward [1-9], [A-Z]', t) or not re.search(r'garbage day', t, re.I) or BAD.search(t): bad.append((k, st, t[:120]))
         g.evaluate("document.getElementById('hc').click()")
     ck('A10', f'A made-up house number on every one of the {len(LIST)} streets still gets a ward and a garbage day', not bad and not g.errors, (len(bad), bad[:6], g.errors[:2])); g.context.close()
-    g = go(ch); s0, n0 = next((s, n) for s, v in AD['a'].items() if s == 'County Road 8' for n in [next(k for k in range(400, 900) if k not in {sum(v[0:i + 1:4]) for i in range(0, len(v), 4)})]); h = addr(g, f'{n0} {s0}'); t = g.inner_text('#hg') + g.inner_text('#hs'); ck('A11', 'A house number that is not on the list still gets its ward and garbage day, and says how', h == f'{n0} {s0}' and 'Ward' in t and 'houses beside' in t, (h, t[:300])); g.context.close()
+    g = go(ch); s0, n0 = next((s, n) for s, v in AD['a'].items() if s == 'County Road 8' for n in [next(k for k in range(400, 900) if k not in {sum(v[0:i + 1:4]) for i in range(0, len(v), 4)})]); h = addr(g, f'{n0} {s0}'); t = g.inner_text('#hg') + g.inner_text('#hs'); ck('A11', 'A house number that is not on the list still gets its ward and garbage day, and says how', h == f'{n0} {s0}' and 'Ward' in t and 'numbers around' in t, (h, t[:300])); g.context.close()
     g = go(ch, wait=700); g.context.grant_permissions(['geolocation']) if ch != 'webkit' else None; g.context.set_geolocation({'latitude': 44.008, 'longitude': -77.139}); addr(g, '24 Nowhere Lane'); b = g.locator('#hd button'); t1 = b.first.inner_text() if b.count() else ''; b.count() and b.first.click(); g.wait_for_timeout(900); t2 = g.inner_text('#hm'); k = b.count(); k and b.first.click(); g.wait_for_timeout(500); ck('A12', 'A street that is not on the list offers the visitor’s location, and that finds the ward', t1 == 'Use my location' and k == 3 and 'Ward' in g.inner_text('#hs'), (t1, t2, k)); g.context.close()
     got = []
     for at, want in (({'latitude': 43.65, 'longitude': -79.38}, 'outside the County'), ({'latitude': 44.1628, 'longitude': -77.3832}, 'outside the County'), ({'latitude': 44.008, 'longitude': -77.139, 'accuracy': 900}, 'rough location'), (None, 'could not get your location')):
         if ch == 'webkit' and not at: continue
         g = go(ch, wait=700); at and ch != 'webkit' and g.context.grant_permissions(['geolocation']); at and g.context.set_geolocation(at); addr(g, '24 Nowhere Lane'); g.click('[data-loc]'); g.wait_for_timeout(1200); t = g.inner_text('#hm'); want in t or got.append((at, t)); g.context.close()
     ck('A13', 'The location button says so, and keeps saying it, when someone is outside the County, only roughly placed, or says no', not got, got)
+    bad = []; g = go(ch); g.evaluate("document.getElementById('hc').click()") if g.locator('#hc').is_visible() else None
+    for st in [n for n in AD['r'] if n not in AD['a']]:
+        k = AD['r'][st][0]; h = addr(g, f'{k} {st}'); t = g.inner_text('#hs') + g.inner_text('#hg')
+        if h != f'{k} {st}' or 'Ward' not in t or not ('numbers around' in t or 'pickup day changes' in t): bad.append((st, h, t[:80]))
+        g.evaluate("document.getElementById('hc').click()")
+    ck('A14', 'Streets with no listed homes give a ward and a garbage day too', not bad and not g.errors, (len(bad), bad[:4], g.errors[:2]))
+    bad = []
+    for typed, want in (('50/52 Mary St', '50 Mary St'), ("14 Mitchell X-Rd", "14 Mitchell's Crossroad"), ('1799 N. Big Island Rd', '1799 North Big Island Rd'), ('24 Ortona Circle', '24 Ortona Cres'), ('40 C Goodman Cres', '40 Goodman Cres'), ('12472 Loyalist Pwky', '12472 Loyalist Pkwy'), ('5256 County Rd 1 - C', '5256 County Road 1'), ('29 1/2 Washburn St', '29 Washburn St'), ('4 Twelve Trees Court', '4 Twelve Trees Crt')):
+        h = addr(g, typed); h == want or bad.append((typed, h)); g.evaluate("document.getElementById('hc').click()") if g.locator('#hc').is_visible() else None
+    addr(g, '14 Coppenhagen Lane'); t = [x.inner_text() for x in g.locator('#hd button').all()]; ck('A15', 'Other ways of writing an address work, and a misspelled street brings up the right one', not bad and t[:1] == ['14 Copenhagen Ln'], (bad[:5], t)); g.context.close()
 
 def B(ch, wk):
     print('B. Dates, garbage day and the clock'); AD = J('addr.json'); shift = J('near.json')['season']['shift']; bad = []; streets = {}
